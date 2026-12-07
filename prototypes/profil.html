@@ -397,6 +397,8 @@
   </div>
   <div class="pick-filters">
     <input type="search" id="pickQ" placeholder="Nom ou groupe" autocomplete="off">
+    <select id="pickRare" aria-label="Rareté"><option value="">Toutes les raretés</option></select>
+    <select id="pickGenre" aria-label="Genre"><option value="">Tous les genres</option></select>
   </div>
   <div id="pickClearWrap"></div>
   <div class="pick-list" id="pickList"></div>
@@ -446,15 +448,19 @@ const FAMILIES = {
   funk:"Funk & disco", "R&B":"R&B & soul", country:"Country", folk:"Folk",
   world:"Musiques du monde", chanson:"Chanson & variété", pop:"Pop", rock:"Rock"
 };
+const GENRE_ORDER = Object.keys(FAMILIES);
 const FAMILY_FROM_CATALOG = { hiphop:"hip-hop", electro:"électro", rnb:"R&B" };
 const TIERS = {
   commune:"Commune", argent:"Argent", or:"Or", platine:"Platine", diamant:"Diamant"
 };
+const RARE_ORDER = ["commune", "argent", "or", "platine", "diamant"];
 const EXEC = { commune:"A", argent:"A", or:"B", platine:"B", diamant:"B" };
 let catalog = [];
 let byId = new Map();
 let openSlot = -1;
 let pickQ = "";
+let pickRare = "";
+let pickGenre = "";
 let pickingSize = false;
 const activeUserId = window.ChartsAccounts ? ChartsAccounts.session() : "";
 
@@ -580,6 +586,20 @@ function closePick(){
   $("pickPanel").hidden = true;
   $("pickVeil").hidden = true;
 }
+function fillPickFilters(){
+  const rare = $("pickRare");
+  const genre = $("pickGenre");
+  if(rare.options.length <= 1){
+    for(const r of [...RARE_ORDER].reverse()){
+      rare.append(new Option(TIERS[r], r));
+    }
+  }
+  if(genre.options.length <= 1){
+    for(const g of GENRE_ORDER){
+      genre.append(new Option(FAMILIES[g], g));
+    }
+  }
+}
 function candidates(){
   const h = hall();
   const used = new Set(h.slots.filter((id, i) => id && i !== openSlot));
@@ -592,29 +612,45 @@ function candidates(){
   return catalog.filter(c => {
     if(!have[c.id] || (have[c.id].n || 0) < 1) return false;
     if(used.has(c.id)) return false;
+    if(pickRare && c.rarete !== pickRare) return false;
+    if(pickGenre && c.famille !== pickGenre) return false;
     if(q && !`${c.name} ${c.group || ""}`.toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 function renderPick(){
+  fillPickFilters();
   const h = hall();
   const current = h.slots[openSlot] || "";
   $("pickTitle").textContent = `Membre ${String(openSlot + 1).padStart(2, "0")}`;
+  $("pickQ").value = pickQ;
+  $("pickRare").value = pickRare;
+  $("pickGenre").value = pickGenre;
   $("pickClearWrap").innerHTML = current
     ? `<button type="button" class="pick-clear" data-clear="${openSlot}">Retirer cette carte</button>`
     : "";
   const list = candidates();
+  const filtered = !!(pickQ || pickRare || pickGenre);
   $("pickList").innerHTML = list.length
-    ? list.slice(0, 80).map(c => `<button type="button" class="pick-item${c.id === current ? " on" : ""}" data-id="${esc(c.id)}">
+    ? list.slice(0, 80).map(c => {
+        const bits = [
+          TIERS[c.rarete] || "",
+          INSTR[c.instrument] || c.instrument || "",
+          FAMILIES[c.famille] || "",
+          c.group || ""
+        ].filter(Boolean);
+        return `<button type="button" class="pick-item${c.id === current ? " on" : ""}" data-id="${esc(c.id)}">
         <img src="${artUrl(c)}" alt="">
-        <span><span class="pick-name">${esc(c.name)}</span><span class="pick-sub">${esc(TIERS[c.rarete] || "")} · ${esc(INSTR[c.instrument] || "")}${c.group ? " · " + esc(c.group) : ""}</span></span>
-      </button>`).join("")
-    : `<p class="pick-empty">${pickQ ? "Aucun résultat" : "Aucune carte libre dans ton classeur."}</p>`;
+        <span><span class="pick-name">${esc(c.name)}</span><span class="pick-sub">${esc(bits.join(" · "))}</span></span>
+      </button>`;
+      }).join("")
+    : `<p class="pick-empty">${filtered ? "Aucun résultat pour ce filtre" : "Aucune carte libre dans ton classeur."}</p>`;
 }
 function openPick(i){
   openSlot = i;
   pickQ = "";
-  $("pickQ").value = "";
+  pickRare = "";
+  pickGenre = "";
   $("pickPanel").hidden = false;
   $("pickVeil").hidden = false;
   renderPick();
@@ -669,6 +705,14 @@ $("pickClearWrap").addEventListener("click", ev => {
 });
 $("pickQ").addEventListener("input", () => {
   pickQ = $("pickQ").value || "";
+  if(openSlot >= 0) renderPick();
+});
+$("pickRare").addEventListener("change", () => {
+  pickRare = $("pickRare").value || "";
+  if(openSlot >= 0) renderPick();
+});
+$("pickGenre").addEventListener("change", () => {
+  pickGenre = $("pickGenre").value || "";
   if(openSlot >= 0) renderPick();
 });
 $("pickClose").addEventListener("click", closePick);
