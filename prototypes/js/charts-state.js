@@ -42,7 +42,9 @@
     ligne_verrouillee: "Ce line-up est verrouillé pour la semaine en cours.",
     rarete_differente: "L’échange doit porter sur la même rareté.",
     meme_carte: "Choisis une autre carte.",
-    introuvable: "Introuvable."
+    introuvable: "Introuvable.",
+    avatar_invalide: "Cette photo ne peut pas être enregistrée.",
+    profil_incomplet: "Choisis d’abord ton pseudo."
   };
   let queue = Promise.resolve();
   let seq = 0;
@@ -301,12 +303,77 @@
     return marketAct("mark_notifications_read", { p_ids: nums });
   }
 
+  function applyAvatar(dataUrl) {
+    const me = uid();
+    if (!me) return;
+    const url = dataUrl && String(dataUrl).startsWith("data:image/") ? String(dataUrl) : "";
+    if (window.ChartsAvatar && ChartsAvatar.set) {
+      ChartsAvatar.set(me, url || null);
+      ChartsAvatar.refresh(me);
+      return;
+    }
+    const k = key(me, "avatar");
+    if (url) localStorage.setItem(k, url);
+    else localStorage.removeItem(k);
+  }
+
+  function localAvatar() {
+    const me = uid();
+    if (!me) return "";
+    if (window.ChartsAvatar && ChartsAvatar.get) return ChartsAvatar.get(me) || "";
+    try {
+      const raw = localStorage.getItem(key(me, "avatar")) || "";
+      return raw.startsWith("data:image/") ? raw : "";
+    } catch {
+      return "";
+    }
+  }
+
+  async function saveAvatar(dataUrl) {
+    const me = uid();
+    if (!me) return null;
+    const payload = dataUrl && String(dataUrl).startsWith("data:image/") ? String(dataUrl) : null;
+    const { data, error } = await window.ChartsApi.db().rpc("save_avatar", { p_avatar: payload });
+    if (error) throw new Error(explain(error));
+    applyAvatar((data && data.avatar) || payload || "");
+    return data;
+  }
+
+  async function pullAvatar() {
+    const me = uid();
+    if (!me || !window.ChartsApi) return null;
+    const { data, error } = await window.ChartsApi.db().rpc("my_profile");
+    if (error) throw new Error(explain(error));
+    const row = Array.isArray(data) ? data[0] : data;
+    const server = row && row.avatar && String(row.avatar).startsWith("data:image/")
+      ? String(row.avatar) : "";
+    const local = localAvatar();
+    if (server) {
+      applyAvatar(server);
+      return server;
+    }
+    if (local) {
+      try {
+        await saveAvatar(local);
+      } catch (err) {
+        console.warn("[Charts] avatar :", err && err.message || err);
+      }
+      return local;
+    }
+    applyAvatar("");
+    return "";
+  }
+
   function ready() {
     if (!readyPromise) {
-      readyPromise = uid() ? Promise.all([sync(), syncMarket(), syncFantasy()]).catch(err => {
-        readyPromise = null;
-        throw err;
-      }) : Promise.resolve(null);
+      readyPromise = uid()
+        ? Promise.all([sync(), syncMarket(), syncFantasy(), pullAvatar().catch(err => {
+            console.warn("[Charts] avatar :", err && err.message || err);
+          })]).catch(err => {
+            readyPromise = null;
+            throw err;
+          })
+        : Promise.resolve(null);
     }
     return readyPromise;
   }
@@ -351,6 +418,7 @@
   window.ChartsState = {
     ready, sync, syncMarket, marketAct, markNotificationsRead,
     syncFantasy, fantasyAct, standings, markFantasyRevealed,
+    saveAvatar, pullAvatar,
     openBooster, buyPacks, destroyCopy, setFavorite, saveHall, markSeen, loadPlayer,
     marketOpen: true
   };

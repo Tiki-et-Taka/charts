@@ -1,11 +1,12 @@
 /**
- * Photo de profil uploadable (localStorage, par joueur).
+ * Photo de profil uploadable (localStorage + sync serveur).
  * Attendu dans le DOM :
  *  - [data-avatar-face] : pastilles d’aperçu (menu + tiroir)
  *  - #avatarFile : input file accept="image/*" (souvent dans un label.avatar-pick)
  *  - #avatarStatus : message d’erreur (optionnel)
  *
  * Appeler ChartsAvatar.refresh(userId) après un switch de compte.
+ * ChartsState.pullAvatar / saveAvatar gèrent la synchro multi-appareils.
  */
 (function () {
   const MAX_EDGE = 256;
@@ -178,6 +179,11 @@
             return;
           }
           refresh(getUserId());
+          if (window.ChartsState && ChartsState.saveAvatar) {
+            ChartsState.saveAvatar(dataUrl).catch(() => {
+              setStatus("Photo enregistrée ici, sync serveur en échec.");
+            });
+          }
           if (typeof opts?.onChange === "function") opts.onChange(getUserId());
         } catch {
           setStatus("Impossible de lire cette image.");
