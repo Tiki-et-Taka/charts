@@ -849,7 +849,7 @@
           <button type="button" class="rare-letter" data-rare="diamant" aria-pressed="false" aria-label="Diamant" title="Diamant">D</button>
         </div>
       </div>
-      <div class="filt-row filt-row-quick">
+      <div class="filt-row filt-row-quick" id="quickFilters">
         <button type="button" class="fchip" id="hideMissing" aria-pressed="false">Afficher manquantes</button>
         <button type="button" class="fchip" id="newOnly" aria-pressed="false">Nouvelles</button>
         <button type="button" class="fchip" id="favOnly" aria-pressed="false">Favoris</button>
@@ -905,8 +905,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
-<script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=12"></script>
+<script src="js/accounts.js?v=8"></script>
+<script src="js/charts-state.js?v=13"></script>
 <script src="js/hall-of-fame.js?v=1"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
@@ -952,13 +952,14 @@ const TIERS = {
 const CW = 260, CH = 364;
 const RARE_ORDER = ["commune","argent","or","platine","diamant"];
 const askedPlayer = new URLSearchParams(location.search).get("joueur");
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function knownUser(id){
   return !!(window.ChartsAccounts && ChartsAccounts.has(id));
 }
 function displayName(id){
   return window.ChartsAccounts ? ChartsAccounts.name(id) : (id || "");
 }
-let profileUserId = knownUser(askedPlayer) ? askedPlayer : "";
+let profileUserId = UUID_RE.test(askedPlayer || "") ? askedPlayer : "";
 const ACTIVE_USER_KEY = "charts.s1.activeUser";
 const PAGE_SIZE_DESKTOP = 24; /* 6 × 4 */
 const PAGE_SIZE_MOBILE = 40; /* 2 × 20 */
@@ -2014,22 +2015,22 @@ document.addEventListener("keydown", ev => {
   }
 });
 async function boot(){
-  if(profileUserId){
+  if(profileUserId && profileUserId !== (window.ChartsAccounts && ChartsAccounts.session())){
     document.title = `Charts — ${displayName(profileUserId)}`;
     $("pageHead").classList.add("profile");
     $("profileBanner").hidden = false;
     $("pageTitle").textContent = displayName(profileUserId);
     hideMissing = true;
+    newOnly = false;
+    favOnly = false;
+    const quick = $("quickFilters");
+    if(quick) quick.hidden = true;
     ["hideMissing", "newOnly", "favOnly", "seeAllNew"].forEach(id => {
       const el = $(id);
       if(el) el.hidden = true;
     });
-    const face = $("profileFace");
-    const url = window.ChartsAvatar && ChartsAvatar.get(profileUserId);
-    if(face && url){
-      face.style.backgroundImage = `url("${url.replace(/"/g, "")}")`;
-      face.classList.remove("empty");
-    }
+  } else if(profileUserId && profileUserId === (window.ChartsAccounts && ChartsAccounts.session())){
+    profileUserId = "";
   }
   if(window.ChartsAvatar){
     ChartsAvatar.bind({ getUserId: () => activeUserId });
@@ -2039,12 +2040,31 @@ async function boot(){
   }
   loadActiveUser();
   try {
-    const state = !window.ChartsState ? null
-      : viewingOther() ? ChartsState.loadPlayer(profileUserId)
-      : ChartsState.ready();
-    const [doc] = await Promise.all([ChartsApi.catalog(), state]);
+    const tasks = [
+      ChartsApi.catalog(),
+      !window.ChartsState ? Promise.resolve(null)
+        : viewingOther() ? ChartsState.loadPlayer(profileUserId)
+        : ChartsState.ready()
+    ];
+    if(viewingOther() && window.ChartsState && ChartsState.loadPlayerProfile){
+      tasks.push(ChartsState.loadPlayerProfile(profileUserId));
+    }
+    const results = await Promise.all(tasks);
+    const doc = results[0];
+    const pub = viewingOther() ? results[2] : null;
     catalog = cardsFromCatalog(doc);
     catalog.sort((a, b) => (a.rank || 0) - (b.rank || 0));
+    if(viewingOther()){
+      const name = (pub && pub.pseudo) || displayName(profileUserId);
+      document.title = `Charts — ${name}`;
+      $("pageTitle").textContent = name;
+      const face = $("profileFace");
+      const url = (pub && pub.avatar) || (window.ChartsAvatar && ChartsAvatar.get(profileUserId));
+      if(face && url && String(url).startsWith("data:image/")){
+        face.style.backgroundImage = `url("${String(url).replace(/"/g, "")}")`;
+        face.classList.remove("empty");
+      }
+    }
     render();
   } catch (err) {
     $("status").textContent = err && err.message && window.ChartsState

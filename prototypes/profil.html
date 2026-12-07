@@ -221,11 +221,18 @@
   }
   .hof-ghost:hover { border-color: var(--line-hi); }
   .hof-ghost.danger { color: var(--danger); }
+  .hof-public-actions {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin: 24px 0 0;
+  }
+  .hof-public-actions[hidden] { display: none; }
   .hof-slots {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
     gap: 12px;
   }
+  .hof-section[hidden] { display: none; }
+  .avatar-pick.static { cursor: default; }
   .hof-slot {
     appearance: none;
     border: 1px dashed var(--line-hi);
@@ -408,10 +415,13 @@
 
 <main class="wrap">
   <div class="hero">
-    <label class="avatar-pick" title="Changer la photo">
-      <span class="avatar-face empty" data-avatar-face aria-hidden="true"></span>
+    <label class="avatar-pick" id="avatarOwnPick" title="Changer la photo">
+      <span class="avatar-face empty" id="heroFaceOwn" data-avatar-face aria-hidden="true"></span>
       <input type="file" id="avatarFile" accept="image/*" hidden>
     </label>
+    <div class="avatar-pick static" id="avatarPublicPick" hidden>
+      <span class="avatar-face empty" id="heroFacePublic" aria-hidden="true"></span>
+    </div>
     <div>
       <h1 id="pageTitle">Profil</h1>
       <p id="pageMeta">Hall of Fame</p>
@@ -419,22 +429,28 @@
     </div>
   </div>
 
-  <h2 class="section-title">Hall of Fame</h2>
-  <p class="section-lead" id="hofLead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
-  <button type="button" class="hof-cta" id="hofCreate">Crée ton Hall of Fame</button>
-  <div class="hof-empty" id="hofEmpty" hidden>
-    <p>Choisis combien de membres tu veux dans ton groupe (1 à 8).</p>
+  <section class="hof-section" id="hofSection">
+    <h2 class="section-title">Hall of Fame</h2>
+    <p class="section-lead" id="hofLead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
+    <button type="button" class="hof-cta" id="hofCreate">Crée ton Hall of Fame</button>
+    <div class="hof-empty" id="hofEmpty" hidden>
+      <p>Choisis combien de membres tu veux dans ton groupe (1 à 8).</p>
+    </div>
+    <div class="size-row" id="sizeRow" hidden>
+      <span>Membres</span>
+    </div>
+    <div class="hof-slots" id="hofSlots"></div>
+    <div class="hof-tools" id="hofTools" hidden>
+      <button type="button" class="hof-ghost" id="hofEdit">Modifier</button>
+      <button type="button" class="hof-ghost" id="hofResize">Changer la taille</button>
+      <button type="button" class="hof-ghost danger" id="hofClear">Effacer le Hall of Fame</button>
+    </div>
+    <button type="button" class="hof-cta" id="hofValidate" hidden disabled>Valider le Hall of Fame</button>
+  </section>
+
+  <div class="hof-public-actions" id="publicActions" hidden>
+    <a class="hof-cta" id="collectionBtn" href="classeur.html?v=10">Collection</a>
   </div>
-  <div class="size-row" id="sizeRow" hidden>
-    <span>Membres</span>
-  </div>
-  <div class="hof-slots" id="hofSlots"></div>
-  <div class="hof-tools" id="hofTools" hidden>
-    <button type="button" class="hof-ghost" id="hofEdit">Modifier</button>
-    <button type="button" class="hof-ghost" id="hofResize">Changer la taille</button>
-    <button type="button" class="hof-ghost danger" id="hofClear">Effacer le Hall of Fame</button>
-  </div>
-  <button type="button" class="hof-cta" id="hofValidate" hidden disabled>Valider le Hall of Fame</button>
   <button type="button" class="logout" id="logoutBtn">Déconnexion</button>
 </main>
 
@@ -489,8 +505,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
-<script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=12"></script>
+<script src="js/accounts.js?v=8"></script>
+<script src="js/charts-state.js?v=13"></script>
 <script src="js/fantasy-history.js?v=10"></script>
 <script src="js/hall-of-fame.js?v=3"></script>
 <script>
@@ -513,6 +529,7 @@ const TIERS = {
 };
 const RARE_ORDER = ["commune", "argent", "or", "platine", "diamant"];
 const EXEC = { commune:"A", argent:"A", or:"B", platine:"B", diamant:"B" };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let catalog = [];
 let byId = new Map();
 let openSlot = -1;
@@ -521,7 +538,11 @@ let pickRare = "";
 let pickGenre = "";
 let pickingSize = false;
 let editing = false;
+let publicProfile = null;
 const activeUserId = window.ChartsAccounts ? ChartsAccounts.session() : "";
+const askedPlayer = new URLSearchParams(location.search).get("joueur") || "";
+const profileUserId = UUID_RE.test(askedPlayer) ? askedPlayer : "";
+const viewingOther = !!(profileUserId && profileUserId !== activeUserId);
 
 function esc(s){
   return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -568,8 +589,41 @@ function cardsFromCatalog(doc){
 function artUrl(card){
   return `../out/illustrations/webp/${esc(card.job)}.webp?v=10`;
 }
+function hallOwnerId(){
+  return viewingOther ? profileUserId : activeUserId;
+}
 function hall(){
+  if(viewingOther){
+    if(publicProfile && publicProfile.hall && publicProfile.hall.size){
+      return ChartsHall.normalize({
+        size: publicProfile.hall.size,
+        slots: publicProfile.hall.slots || [],
+        published: true
+      });
+    }
+    return ChartsHall.empty();
+  }
   return ChartsHall.load(activeUserId);
+}
+function setPublicFace(url){
+  const face = $("heroFacePublic");
+  if(!face) return;
+  if(url && String(url).startsWith("data:image/")){
+    face.style.backgroundImage = `url("${String(url).replace(/"/g, "")}")`;
+    face.classList.remove("empty");
+  } else {
+    face.style.backgroundImage = "";
+    face.classList.add("empty");
+  }
+}
+function ownCardCount(){
+  try {
+    const data = JSON.parse(localStorage.getItem(`charts.s1.${activeUserId}.owned`) || "");
+    const got = (data && data.got) || {};
+    return Object.keys(got).filter(id => (got[id] && (Number(got[id].n) || 0) > 0)).length;
+  } catch {
+    return 0;
+  }
 }
 function refreshCredits(){
   try {
@@ -610,10 +664,12 @@ function renderSlots(){
   const h = hall();
   const box = $("hofSlots");
   if(!h.size){
-    box.innerHTML = "";
+    box.innerHTML = viewingOther
+      ? `<p class="section-lead">Pas encore de Hall of Fame publié.</p>`
+      : "";
     return;
   }
-  const showcase = isShowcase(h);
+  const showcase = viewingOther || isShowcase(h);
   box.innerHTML = h.slots.map((id, i) => {
     const card = id && byId.get(id);
     if(!card){
@@ -644,22 +700,52 @@ function renderSlots(){
     </button>`;
   }).join("");
 }
-function render(){
+function renderPublic(){
+  const pseudo = (publicProfile && publicProfile.pseudo)
+    || (window.ChartsAccounts ? ChartsAccounts.name(profileUserId) : "Joueur");
+  const count = publicProfile ? Number(publicProfile.cardCount) || 0 : 0;
+  const h = hall();
+  document.title = `Charts — ${pseudo}`;
+  $("pageTitle").textContent = pseudo;
+  $("pageMeta").textContent = `${count.toLocaleString("fr-FR")} carte${count === 1 ? "" : "s"}`;
+  $("avatarOwnPick").hidden = true;
+  $("avatarPublicPick").hidden = false;
+  setPublicFace(publicProfile && publicProfile.avatar);
+  $("hofLead").textContent = h.size
+    ? "Hall of Fame"
+    : "Ce joueur n’a pas encore publié de Hall of Fame.";
+  $("hofCreate").hidden = true;
+  $("hofEmpty").hidden = true;
+  $("sizeRow").hidden = true;
+  $("hofTools").hidden = true;
+  $("hofValidate").hidden = true;
+  $("publicActions").hidden = false;
+  $("collectionBtn").href = `classeur.html?v=10&joueur=${encodeURIComponent(profileUserId)}`;
+  $("logoutBtn").hidden = true;
+  renderSlots();
+  refreshCredits();
+}
+function renderOwn(){
   const h = hall();
   const hasHall = h.size > 0;
   const composing = isComposing(h);
   const showcase = isShowcase(h);
   const complete = ChartsHall.isComplete(h);
+  const cards = ownCardCount();
+  $("avatarOwnPick").hidden = false;
+  $("avatarPublicPick").hidden = true;
+  $("publicActions").hidden = true;
+  $("logoutBtn").hidden = false;
   $("pageTitle").textContent = window.ChartsAccounts ? ChartsAccounts.name(activeUserId) : "Profil";
   const filled = h.slots.filter(Boolean).length;
   if(showcase){
-    $("pageMeta").textContent = `Hall of Fame · ${h.size} membres`;
+    $("pageMeta").textContent = `${cards.toLocaleString("fr-FR")} carte${cards === 1 ? "" : "s"} · Hall of Fame`;
     $("hofLead").textContent = "Ton groupe vitrine, visible sur ton profil.";
   } else if(composing){
     $("pageMeta").textContent = `Composition · ${filled} / ${h.size}`;
     $("hofLead").textContent = "Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Valide-le pour le mettre en avant sur ton profil. Si l’une des cartes est vendue ou défaussée, le Hall of Fame est effacé.";
   } else {
-    $("pageMeta").textContent = "Ton profil";
+    $("pageMeta").textContent = `${cards.toLocaleString("fr-FR")} carte${cards === 1 ? "" : "s"}`;
     $("hofLead").textContent = "Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.";
   }
   $("hofCreate").hidden = hasHall || pickingSize;
@@ -674,6 +760,10 @@ function render(){
   renderSize();
   renderSlots();
   refreshCredits();
+}
+function render(){
+  if(viewingOther) renderPublic();
+  else renderOwn();
 }
 function closePick(){
   openSlot = -1;
@@ -791,23 +881,27 @@ async function startEdit(){
 }
 
 $("hofCreate").addEventListener("click", () => {
+  if(viewingOther) return;
   pickingSize = true;
   editing = true;
   render();
 });
-$("hofEdit").addEventListener("click", () => { startEdit(); });
+$("hofEdit").addEventListener("click", () => { if(!viewingOther) startEdit(); });
 $("hofResize").addEventListener("click", () => {
+  if(viewingOther) return;
   pickingSize = true;
   editing = true;
   render();
 });
-$("hofValidate").addEventListener("click", () => { validateHall(); });
-$("hofClear").addEventListener("click", () => { clearHall(); });
+$("hofValidate").addEventListener("click", () => { if(!viewingOther) validateHall(); });
+$("hofClear").addEventListener("click", () => { if(!viewingOther) clearHall(); });
 $("sizeRow").addEventListener("click", ev => {
+  if(viewingOther) return;
   const btn = ev.target.closest("[data-size]");
   if(btn) setSize(Number(btn.dataset.size));
 });
 $("hofSlots").addEventListener("click", ev => {
+  if(viewingOther) return;
   const btn = ev.target.closest("button[data-slot]");
   if(!btn) return;
   openPick(Number(btn.dataset.slot));
@@ -860,19 +954,41 @@ if(window.ChartsNotif){
 
 async function boot(){
   try {
-    const [doc] = await Promise.all([
+    const tasks = [
       ChartsApi.catalog(),
-      window.ChartsState ? ChartsState.ready() : null
-    ]);
+      window.ChartsState ? ChartsState.ready() : Promise.resolve(null)
+    ];
+    if(viewingOther && window.ChartsState && ChartsState.loadPlayerProfile){
+      tasks.push(ChartsState.loadPlayerProfile(profileUserId));
+    }
+    const results = await Promise.all(tasks);
+    const doc = results[0];
     catalog = cardsFromCatalog(doc);
     byId = new Map(catalog.map(c => [c.id, c]));
+    if(viewingOther){
+      publicProfile = results[2] || null;
+      if(!publicProfile){
+        $("pageTitle").textContent = "Joueur introuvable";
+        $("pageMeta").textContent = "";
+        $("hofSection").hidden = true;
+        $("publicActions").hidden = true;
+        $("logoutBtn").hidden = true;
+        $("avatarOwnPick").hidden = true;
+        $("avatarPublicPick").hidden = false;
+        return;
+      }
+    }
     render();
   } catch (err) {
     $("pageMeta").textContent = err && err.message || "Impossible de charger le profil.";
   }
 }
 boot();
-document.addEventListener("charts:state", () => { ChartsHall.reconcile(activeUserId); render(); });
+document.addEventListener("charts:state", () => {
+  if(viewingOther) return;
+  ChartsHall.reconcile(activeUserId);
+  render();
+});
 document.addEventListener("charts:credits-changed", refreshCredits);
 </script>
 <script src="js/mobile-ui.js?v=24"></script>

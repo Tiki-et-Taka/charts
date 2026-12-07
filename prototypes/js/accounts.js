@@ -300,7 +300,7 @@
 
   window.ChartsAccounts = {
     has, name, ids, session, state, login, completeProfile, requestReset, setPassword,
-    checkPseudo, refreshProfiles, logout, goApp
+    checkPseudo, refreshProfiles, rememberProfile, logout, goApp
   };
 
   const here = pageFile();

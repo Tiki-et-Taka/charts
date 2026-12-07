@@ -1972,8 +1972,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
-<script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=12"></script>
+<script src="js/accounts.js?v=8"></script>
+<script src="js/charts-state.js?v=13"></script>
 <script src="js/hall-of-fame.js?v=1"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
@@ -2044,7 +2044,7 @@ function userName(id){
 function sellerProfileLink(id){
   const name = userName(id);
   if(!knownUser(id)) return esc(name);
-  return `<a class="seller-link" href="classeur.html?v=10&joueur=${esc(id)}">${esc(name)}</a>`;
+  return `<a class="seller-link" href="profil.html?joueur=${esc(id)}">${esc(name)}</a>`;
 }
 function ownedKey(userId){ return `charts.s1.${userId || uid()}.owned`; }
 function walletKey(userId){ return `charts.s1.${userId || uid()}.wallet`; }

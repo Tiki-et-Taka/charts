@@ -478,8 +478,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
-<script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=12"></script>
+<script src="js/accounts.js?v=8"></script>
+<script src="js/charts-state.js?v=13"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
@@ -509,7 +509,7 @@ function esc(s){
 function playerLink(id, pseudo){
   const name = pseudo || ChartsAccounts.name(id);
   if(!id) return esc(name);
-  return `<a class="player-link" href="classeur.html?v=10&joueur=${esc(id)}">${esc(name)}</a>`;
+  return `<a class="player-link" href="profil.html?joueur=${esc(id)}">${esc(name)}</a>`;
 }
 function rankHtml(rank){
   return rank === 1 ? `1<sup>er</sup>` : `${rank.toLocaleString("fr-FR")}<sup>e</sup>`;

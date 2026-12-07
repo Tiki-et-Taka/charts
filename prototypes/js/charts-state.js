@@ -434,11 +434,32 @@
     return owned;
   }
 
+  async function loadPlayerProfile(userId) {
+    if (!userId) return null;
+    const { data, error } = await window.ChartsApi.db().rpc("player_profile", { p_user: userId });
+    if (error) throw new Error(explain(error));
+    if (!data || !data.id) return null;
+    if (window.ChartsAccounts && data.pseudo && ChartsAccounts.rememberProfile) {
+      ChartsAccounts.rememberProfile(data.id, data.pseudo);
+    }
+    if (data.avatar && String(data.avatar).startsWith("data:image/") && window.ChartsAvatar && ChartsAvatar.set) {
+      ChartsAvatar.set(data.id, data.avatar);
+    }
+    if (data.hall && data.hall.size && window.ChartsHall && ChartsHall.write) {
+      ChartsHall.write(data.id, {
+        size: data.hall.size,
+        slots: data.hall.slots || [],
+        published: true
+      });
+    }
+    return data;
+  }
+
   window.ChartsState = {
     ready, sync, syncMarket, marketAct, markNotificationsRead,
     syncFantasy, fantasyAct, standings, markFantasyRevealed,
     saveAvatar, pullAvatar,
-    openBooster, buyPacks, destroyCopy, setFavorite, saveHall, markSeen, loadPlayer,
+    openBooster, buyPacks, destroyCopy, setFavorite, saveHall, markSeen, loadPlayer, loadPlayerProfile,
     marketOpen: true
   };
 
