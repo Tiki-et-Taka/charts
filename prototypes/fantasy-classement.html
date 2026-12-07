@@ -400,7 +400,7 @@
     .ranking .num { width: 60px; }
   }
 </style>
-<link rel="stylesheet" href="css/mobile.css?v=35">
+<link rel="stylesheet" href="css/mobile.css?v=36">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -423,7 +423,7 @@
     <button type="button" class="chip btn no-avatar" id="menuBtn" aria-label="Profil" aria-expanded="false" aria-controls="drawer" aria-haspopup="dialog">
       <span class="avatar-face sm empty" data-avatar-face aria-hidden="true"></span>
       <svg class="ico" data-avatar-fallback viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>
-      <span id="playerName">Joueur A</span>
+      <span id="playerName">PROFIL</span>
     </button>
   </div>
 </header>
@@ -581,7 +581,7 @@ function refreshCredits(){
 function loadActiveUser(){
   activeUserId = ChartsAccounts.session();
   if(!activeUserId) return;
-  $("playerName").textContent = ChartsAccounts.name(activeUserId);
+  $("playerName").textContent = "PROFIL";
   refreshCredits();
   if(window.ChartsAvatar) ChartsAvatar.refresh(activeUserId);
   if(window.ChartsNotif) ChartsNotif.refresh();

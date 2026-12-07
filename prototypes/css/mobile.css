@@ -45,10 +45,6 @@
   a.brand {
     font-size: 22px !important;
   }
-  .top-actions #playerName,
-  .profile-chip #playerName {
-    display: none !important;
-  }
   .top-actions .chip,
   .top-actions .profile-chip,
   .top-actions .wallet-chip,
