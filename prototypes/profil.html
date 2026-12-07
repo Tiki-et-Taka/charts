@@ -293,11 +293,47 @@
     appearance: none; border: 0; background: transparent;
     color: var(--muted); font-size: 28px; cursor: pointer;
   }
-  .pick-filters { display: grid; gap: 6px; margin-bottom: 12px; }
-  .pick-filters input, .pick-filters select {
+  .pick-filters {
+    display: grid; gap: 10px;
+    margin-bottom: 12px;
+    flex: 0 0 auto;
+  }
+  .pick-filters input[type="search"] {
     appearance: none; width: 100%;
-    border: 1px solid var(--line); background: #161616; color: var(--ink);
-    font-family: var(--font-mono); font-size: 12px; padding: 8px;
+    border: 1px solid var(--line-hi); background: #1a1a1a; color: var(--ink);
+    font-family: var(--font-mono); font-size: 12px; padding: 10px 12px;
+    min-height: 44px;
+  }
+  .pick-filters input::placeholder { color: #5a5650; }
+  .pick-filt-block { display: grid; gap: 6px; }
+  .pick-filt-label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pick-chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .pick-chip {
+    appearance: none;
+    border: 1px solid var(--line-hi);
+    background: #1a1a1a;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 8px 10px;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .pick-chip.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
   }
   .pick-clear {
     appearance: none; width: 100%; margin-bottom: 10px;
@@ -397,8 +433,14 @@
   </div>
   <div class="pick-filters">
     <input type="search" id="pickQ" placeholder="Nom ou groupe" autocomplete="off">
-    <select id="pickRare" aria-label="Rareté"><option value="">Toutes les raretés</option></select>
-    <select id="pickGenre" aria-label="Genre"><option value="">Tous les genres</option></select>
+    <div class="pick-filt-block">
+      <p class="pick-filt-label">Rareté</p>
+      <div class="pick-chips" id="pickRareChips" role="group" aria-label="Rareté"></div>
+    </div>
+    <div class="pick-filt-block">
+      <p class="pick-filt-label">Genre</p>
+      <div class="pick-chips" id="pickGenreChips" role="group" aria-label="Genre"></div>
+    </div>
   </div>
   <div id="pickClearWrap"></div>
   <div class="pick-list" id="pickList"></div>
@@ -586,19 +628,19 @@ function closePick(){
   $("pickPanel").hidden = true;
   $("pickVeil").hidden = true;
 }
-function fillPickFilters(){
-  const rare = $("pickRare");
-  const genre = $("pickGenre");
-  if(rare.options.length <= 1){
-    for(const r of [...RARE_ORDER].reverse()){
-      rare.append(new Option(TIERS[r], r));
-    }
-  }
-  if(genre.options.length <= 1){
-    for(const g of GENRE_ORDER){
-      genre.append(new Option(FAMILIES[g], g));
-    }
-  }
+function renderPickFilters(){
+  $("pickRareChips").innerHTML = [
+    `<button type="button" class="pick-chip${!pickRare ? " on" : ""}" data-rare="">Toutes</button>`,
+    ...[...RARE_ORDER].reverse().map(r =>
+      `<button type="button" class="pick-chip${pickRare === r ? " on" : ""}" data-rare="${r}">${esc(TIERS[r])}</button>`
+    )
+  ].join("");
+  $("pickGenreChips").innerHTML = [
+    `<button type="button" class="pick-chip${!pickGenre ? " on" : ""}" data-genre="">Tous</button>`,
+    ...GENRE_ORDER.map(g =>
+      `<button type="button" class="pick-chip${pickGenre === g ? " on" : ""}" data-genre="${esc(g)}">${esc(FAMILIES[g])}</button>`
+    )
+  ].join("");
 }
 function candidates(){
   const h = hall();
@@ -619,13 +661,11 @@ function candidates(){
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 function renderPick(){
-  fillPickFilters();
   const h = hall();
   const current = h.slots[openSlot] || "";
   $("pickTitle").textContent = `Membre ${String(openSlot + 1).padStart(2, "0")}`;
   $("pickQ").value = pickQ;
-  $("pickRare").value = pickRare;
-  $("pickGenre").value = pickGenre;
+  renderPickFilters();
   $("pickClearWrap").innerHTML = current
     ? `<button type="button" class="pick-clear" data-clear="${openSlot}">Retirer cette carte</button>`
     : "";
@@ -707,13 +747,17 @@ $("pickQ").addEventListener("input", () => {
   pickQ = $("pickQ").value || "";
   if(openSlot >= 0) renderPick();
 });
-$("pickRare").addEventListener("change", () => {
-  pickRare = $("pickRare").value || "";
-  if(openSlot >= 0) renderPick();
+$("pickRareChips").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-rare]");
+  if(!btn || openSlot < 0) return;
+  pickRare = btn.dataset.rare || "";
+  renderPick();
 });
-$("pickGenre").addEventListener("change", () => {
-  pickGenre = $("pickGenre").value || "";
-  if(openSlot >= 0) renderPick();
+$("pickGenreChips").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-genre]");
+  if(!btn || openSlot < 0) return;
+  pickGenre = btn.dataset.genre || "";
+  renderPick();
 });
 $("pickClose").addEventListener("click", closePick);
 $("pickVeil").addEventListener("click", closePick);
