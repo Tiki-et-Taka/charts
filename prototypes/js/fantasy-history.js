@@ -235,6 +235,7 @@
         total: Number(row.total) || 0,
         rank: Number(row.rank) || 0,
         reward: Number(row.reward) || 0,
+        slots: row.slots || null,
         final: true
       }));
     }

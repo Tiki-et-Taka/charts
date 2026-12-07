@@ -185,6 +185,19 @@
   .ranking th.pts { text-align: right; }
   .ranking tr.me td { background: rgba(230,138,30,.08); }
   .ranking tr.me .num { color: var(--accent); }
+  .ranking tbody tr[data-user] {
+    cursor: pointer;
+  }
+  .ranking tbody tr[data-user]:hover td {
+    background: rgba(255,255,255,.03);
+  }
+  .ranking tbody tr.me[data-user]:hover td {
+    background: rgba(230,138,30,.12);
+  }
+  .ranking tbody tr[data-user]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
   .player-link {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -198,6 +211,16 @@
     text-transform: uppercase;
     color: var(--accent);
   }
+  .row-hint {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 400;
+  }
   .empty {
     border: 1px dashed var(--line);
     padding: 36px 16px;
@@ -207,6 +230,146 @@
     letter-spacing: .06em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+
+  .peek-veil {
+    position: fixed; inset: 0;
+    background: rgba(28, 24, 20, .58);
+    z-index: 60;
+    opacity: 0;
+    transition: opacity .28s ease;
+  }
+  .peek-veil.open { opacity: 1; }
+  .peek {
+    position: fixed; inset: auto 0 0;
+    max-height: min(92vh, 820px);
+    margin: 0 auto;
+    width: min(640px, 100%);
+    background: var(--bg);
+    border-top: 1px solid var(--line-hi);
+    z-index: 65;
+    display: flex; flex-direction: column;
+    transform: translateY(24px);
+    opacity: 0;
+    transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .28s ease;
+    overflow: hidden;
+  }
+  .peek.open {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  .peek-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .peek-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4vw, 28px);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .peek-head .meta {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .peek-close {
+    appearance: none; border: 1px solid var(--line);
+    background: transparent; color: var(--ink);
+    width: 36px; height: 36px;
+    font-size: 18px; line-height: 1;
+    cursor: pointer; flex: 0 0 auto;
+  }
+  .peek-close:hover { border-color: var(--line-hi); }
+  .peek-body {
+    padding: 18px 20px 28px;
+    overflow: auto;
+    display: grid; gap: 14px;
+  }
+  .peek-score {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .peek-score b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .peek-slots { display: grid; gap: 10px; }
+  .peek-slot {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .peek-slot:last-child { border-bottom: 0; }
+  .peek-art {
+    width: 56px; height: 78px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #111;
+    border: 1px solid var(--line);
+  }
+  .peek-art img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center 18%;
+    display: block;
+  }
+  .peek-art.empty {
+    border-style: dashed;
+    background: transparent;
+  }
+  .peek-slot .role {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .peek-slot .name {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+  .peek-slot .form {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .04em;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .peek-slot .form .hot {
+    display: block;
+    margin-top: 2px;
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .peek-bonus {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .peek-veil, .peek { transition: none; }
   }
 
   .drawer-veil {
@@ -274,6 +437,18 @@
 
   <div id="rankingBody"></div>
 
+  <div class="peek-veil" id="peekVeil" hidden></div>
+  <section class="peek" id="peekPanel" role="dialog" aria-modal="true" aria-labelledby="peekTitle" hidden>
+    <div class="peek-head">
+      <div>
+        <h2 id="peekTitle">Line-up</h2>
+        <p class="meta" id="peekMeta"></p>
+      </div>
+      <button type="button" class="peek-close" id="peekClose" aria-label="Fermer">×</button>
+    </div>
+    <div class="peek-body" id="peekBody"></div>
+  </section>
+
   <footer class="site-foot">
     <nav class="legal-links" aria-label="Informations légales">
       <a href="legal/regles.html">Règles</a>
@@ -308,13 +483,22 @@
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=9"></script>
+<script src="js/fantasy-history.js?v=10"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const COMP_TITLES = { "all-stars-5": "All Stars — 5" };
 const FAMILY_FROM_CATALOG = { hiphop: "hip-hop", electro: "électro", rnb: "R&B" };
+const EXEC = { commune: "A", argent: "A", or: "B", platine: "B", diamant: "B" };
+const SLOT_KEYS = ["voix", "ryt1", "ryt2", "melo1", "melo2"];
+const SLOT_ROLES = {
+  voix: "Voix", ryt1: "Rythme", ryt2: "Rythme", melo1: "Mélodie", melo2: "Mélodie"
+};
 
 let activeUserId = "";
+let byId = new Map();
+let rankingRows = [];
+let currentComp = "";
+let currentWeek = "";
 const $ = id => document.getElementById(id);
 
 function esc(s){
@@ -333,6 +517,18 @@ function rankHtml(rank){
 function shortDay(date){
   return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 }
+function foldRare(r){
+  const t = String(r || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  if(t === "legendaire" || t === "epique" || t === "platine") return "platine";
+  if(t === "mythique" || t === "diamant") return "diamant";
+  if(t === "rare" || t === "or") return "or";
+  if(t === "peu commune" || t === "peucommune" || t === "argent") return "argent";
+  return "commune";
+}
+function plateJob(plate, rarete){
+  const exec = EXEC[rarete] || "A";
+  return `${plate.style}_${exec}_${plate.instrument}_${plate.pose}_${plate.costume}_${plate.venue}_${plate.sil}`;
+}
 function cardsById(doc){
   const artists = Object.fromEntries((doc.artists || []).map(a => [a.qid, a]));
   const plates = Object.fromEntries((doc.plates || []).map(p => [p.id, p]));
@@ -341,16 +537,37 @@ function cardsById(doc){
     const artist = artists[row.artist_qid];
     const plate = plates[row.plate_id];
     if(!artist || !plate) continue;
+    const rarete = foldRare(row.rarity_current || row.rarity_initial);
     const instrument = artist.instrument || plate.instrument;
     out.set(row.id, {
       id: row.id,
       qid: artist.qid,
+      name: artist.name,
+      rarete,
       famille: FAMILY_FROM_CATALOG[row.family] || row.family,
       instrument,
-      instruments: artist.instruments || [instrument]
+      instruments: artist.instruments || [instrument],
+      job: plateJob(plate, rarete)
     });
   }
   return out;
+}
+function imgFallback(el){
+  el.onerror = function(){
+    this.onerror = function(){
+      this.onerror = null;
+      const m = this.src.replace("_x.webp", "_m.webp");
+      if(m !== this.src) this.src = m;
+    };
+    const s = this.src;
+    const n = s.indexOf("_B_") >= 0 ? s.replace("_B_", "_A_") : s.replace("_A_", "_B_");
+    if(n !== s) this.src = n;
+    else {
+      this.onerror = null;
+      const m = s.replace("_x.webp", "_m.webp");
+      if(m !== s) this.src = m;
+    }
+  };
 }
 
 function refreshCredits(){
@@ -374,10 +591,96 @@ function setMenuOpen(open){
   if(window.ChartsDrawer) ChartsDrawer.setOpen(open);
 }
 
+function findRow(userId){
+  return rankingRows.find(row => row.userId === userId) || null;
+}
+function slotsOf(row){
+  if(row && row.slots && typeof row.slots === "object") return row.slots;
+  const local = ChartsHistory.list(row && row.userId || "").find(e =>
+    e.compId === currentComp && e.weekStart === currentWeek);
+  return local && local.slots ? local.slots : null;
+}
+async function buildPeekBody(row){
+  const slots = slotsOf(row);
+  if(!slots){
+    return `<p class="empty">Line-up indisponible pour ce joueur.</p>`;
+  }
+  if(!byId.size){
+    try {
+      const doc = await ChartsApi.catalog();
+      byId = cardsById(doc);
+    } catch {}
+  }
+  const week = await ChartsListens.loadWeek(currentWeek);
+  const alchemy = byId.size ? ChartsListens.alchemy(slots, byId) : { genreBonus: 0, rhythmPenalty: false };
+  const scored = week && byId.size
+    ? ChartsListens.scoreWith(week, slots, byId, alchemy)
+    : null;
+  const slotHtml = SLOT_KEYS.map(key => {
+    const card = slots[key] ? byId.get(slots[key]) : null;
+    const part = scored && scored.parts ? scored.parts[key] : null;
+    const formTxt = part ? ChartsListens.formatForm(part.form) : "—";
+    const hot = part && part.hot ? `<span class="hot">Hot week</span>` : "";
+    const art = card
+      ? `<div class="peek-art"><img src="../out/illustrations/webp/${esc(card.job)}.webp?v=10" alt="" loading="lazy"></div>`
+      : `<div class="peek-art empty" aria-hidden="true"></div>`;
+    return `<div class="peek-slot">
+      ${art}
+      <div>
+        <p class="role">${SLOT_ROLES[key] || key}</p>
+        <p class="name">${card ? esc(card.name) : "Poste vacant"}</p>
+      </div>
+      <div class="form">${formTxt}${hot}</div>
+    </div>`;
+  }).join("");
+  const bonusBits = [];
+  if(alchemy.genreBonus) bonusBits.push(`Bonus genre +${alchemy.genreBonus} %`);
+  if(alchemy.rhythmPenalty) bonusBits.push("Malus doublon rythme ×0,5");
+  const bonus = bonusBits.length
+    ? `<p class="peek-bonus">${bonusBits.map(esc).join(" · ")}</p>`
+    : "";
+  return `<p class="peek-score">Score · <b>${ChartsListens.formatScore(row.total)} pts</b> · ${rankHtml(Number(row.rank))}</p>
+    <div class="peek-slots">${slotHtml}</div>
+    ${bonus}`;
+}
+async function openPeek(userId){
+  const row = findRow(userId);
+  if(!row) return;
+  const name = row.pseudo || ChartsAccounts.name(row.userId);
+  const veil = $("peekVeil");
+  const panel = $("peekPanel");
+  $("peekTitle").textContent = name;
+  $("peekMeta").textContent = `Line-up · Semaine ${ChartsHistory.weekLabel(currentWeek)}`;
+  $("peekBody").innerHTML = `<p class="empty">Chargement…</p>`;
+  veil.hidden = false;
+  panel.hidden = false;
+  requestAnimationFrame(() => {
+    veil.classList.add("open");
+    panel.classList.add("open");
+  });
+  document.body.style.overflow = "hidden";
+  $("peekBody").innerHTML = await buildPeekBody(row);
+  $("peekBody").querySelectorAll(".peek-art img").forEach(imgFallback);
+}
+function closePeek(){
+  const veil = $("peekVeil");
+  const panel = $("peekPanel");
+  veil.classList.remove("open");
+  panel.classList.remove("open");
+  document.body.style.overflow = "";
+  const hide = () => {
+    veil.hidden = true;
+    panel.hidden = true;
+  };
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) hide();
+  else setTimeout(hide, 280);
+}
 async function render(){
   const params = new URLSearchParams(location.search);
   const compId = params.get("comp") || "";
   const weekStart = params.get("semaine") || "";
+  currentComp = compId;
+  currentWeek = weekStart;
   const body = $("rankingBody");
   const title = COMP_TITLES[compId];
   if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)){
@@ -392,6 +695,11 @@ async function render(){
   const due = ChartsHistory.resultDate(weekStart);
   const finished = weekStart < ChartsHistory.clockMonday(now);
 
+  const catalogPromise = ChartsApi.catalog().then(doc => {
+    byId = cardsById(doc);
+    return doc;
+  }).catch(() => null);
+
   if(window.ChartsState){
     await ChartsState.ready().catch(() => null);
     let rows = [];
@@ -403,6 +711,8 @@ async function render(){
     }
     if(rows.length){
       if(window.ChartsAccounts) await ChartsAccounts.refreshProfiles().catch(() => null);
+      await catalogPromise;
+      rankingRows = rows;
       $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""}`;
       body.innerHTML = rankingTable(rows);
       return;
@@ -411,11 +721,12 @@ async function render(){
 
   const [week, catalog] = await Promise.all([
     ChartsListens.loadWeek(weekStart),
-    ChartsApi.catalog().catch(() => null)
+    catalogPromise
   ]);
   if(week && catalog){
-    const rows = ChartsHistory.standings(week, compId, weekStart, cardsById(catalog));
+    const rows = ChartsHistory.standings(week, compId, weekStart, byId.size ? byId : cardsById(catalog));
     if(rows.length){
+      rankingRows = rows;
       $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""} · provisoire`;
       body.innerHTML = rankingTable(rows)
         + (finished && now >= due
@@ -425,6 +736,7 @@ async function render(){
     }
   }
 
+  rankingRows = [];
   if(!finished){
     body.innerHTML = `<p class="empty">Cette semaine est encore en cours. Résultat le ${esc(shortDay(due))}.</p>`;
   } else if(now < due){
@@ -438,14 +750,34 @@ function rankingTable(rows){
     <thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col" class="pts">Points</th></tr></thead>
     <tbody>${rows.map(row => {
       const me = row.userId === activeUserId;
-      return `<tr${me ? ` class="me"` : ""}>
+      const uid = esc(row.userId || "");
+      return `<tr${me ? ` class="me"` : ""}${uid ? ` data-user="${uid}" tabindex="0"` : ""}>
         <td class="num">${rankHtml(Number(row.rank))}</td>
-        <td>${playerLink(row.userId, row.pseudo)}${me ? `<span class="me-tag">Toi</span>` : ""}</td>
+        <td>${playerLink(row.userId, row.pseudo)}${me ? `<span class="me-tag">Toi</span>` : ""}
+          <span class="row-hint">Voir le line-up</span></td>
         <td class="pts">${ChartsListens.formatScore(row.total)} pts</td>
       </tr>`;
     }).join("")}</tbody>
   </table>`;
 }
+
+$("rankingBody").addEventListener("click", ev => {
+  if(ev.target.closest(".player-link")) return;
+  const tr = ev.target.closest("tr[data-user]");
+  if(tr) openPeek(tr.dataset.user);
+});
+$("rankingBody").addEventListener("keydown", ev => {
+  if(ev.key !== "Enter" && ev.key !== " ") return;
+  const tr = ev.target.closest("tr[data-user]");
+  if(!tr) return;
+  ev.preventDefault();
+  openPeek(tr.dataset.user);
+});
+$("peekClose").addEventListener("click", closePeek);
+$("peekVeil").addEventListener("click", closePeek);
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Escape" && !$("peekPanel").hidden) closePeek();
+});
 
 if(window.ChartsDrawer) ChartsDrawer.bind({ onOpen: () => refreshCredits() });
 if(window.ChartsAvatar) ChartsAvatar.bind({ getUserId: () => activeUserId });
