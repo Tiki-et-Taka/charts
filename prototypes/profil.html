@@ -176,6 +176,26 @@
   }
   .hof-cta:hover { filter: brightness(1.06); }
   .hof-cta[hidden] { display: none; }
+  .hof-cta:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    filter: none;
+  }
+  .hof-slot.showcase {
+    cursor: default;
+    border-style: solid;
+    border-color: var(--line-hi);
+  }
+  .hof-slot.showcase:hover { border-color: var(--line-hi); }
+  .hof-showcase-note {
+    margin: 0 0 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .hof-showcase-note[hidden] { display: none; }
   .hof-empty {
     border: 1px dashed var(--line);
     padding: 28px 16px;
@@ -407,6 +427,7 @@
 
   <h2 class="section-title">Hall of Fame</h2>
   <p class="section-lead" id="hofLead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
+  <p class="hof-showcase-note" id="hofPublishedNote" hidden>Hall of Fame publié sur ton profil</p>
   <button type="button" class="hof-cta" id="hofCreate">Crée ton Hall of Fame</button>
   <div class="hof-empty" id="hofEmpty" hidden>
     <p>Choisis combien de membres tu veux dans ton groupe (1 à 8).</p>
@@ -415,10 +436,12 @@
     <span>Membres</span>
   </div>
   <div class="hof-tools" id="hofTools" hidden>
+    <button type="button" class="hof-ghost" id="hofEdit">Modifier</button>
     <button type="button" class="hof-ghost" id="hofResize">Changer la taille</button>
     <button type="button" class="hof-ghost danger" id="hofClear">Effacer le Hall of Fame</button>
   </div>
   <div class="hof-slots" id="hofSlots"></div>
+  <button type="button" class="hof-cta" id="hofValidate" hidden disabled>Valider le Hall of Fame</button>
   <button type="button" class="logout" id="logoutBtn">Déconnexion</button>
 </main>
 
@@ -474,9 +497,9 @@
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=11"></script>
+<script src="js/charts-state.js?v=12"></script>
 <script src="js/fantasy-history.js?v=10"></script>
-<script src="js/hall-of-fame.js?v=2"></script>
+<script src="js/hall-of-fame.js?v=3"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const $ = id => document.getElementById(id);
@@ -504,6 +527,7 @@ let pickQ = "";
 let pickRare = "";
 let pickGenre = "";
 let pickingSize = false;
+let editing = false;
 const activeUserId = window.ChartsAccounts ? ChartsAccounts.session() : "";
 
 function esc(s){
@@ -562,11 +586,18 @@ function refreshCredits(){
     $("creditsBal").textContent = "0";
   }
 }
+function isComposing(h){
+  return !!(h && h.size && (!h.published || editing));
+}
+function isShowcase(h){
+  return !!(h && h.size && h.published && !editing);
+}
 async function persist(next){
-  ChartsHall.write(activeUserId, next);
+  const payload = ChartsHall.normalize(next);
+  ChartsHall.write(activeUserId, payload);
   if(window.ChartsState && ChartsState.saveHall){
     try {
-      await ChartsState.saveHall(next.size, next.slots);
+      await ChartsState.saveHall(payload.size, payload.slots, payload.published);
     } catch (err) {
       alert(err.message || "Impossible d’enregistrer le Hall of Fame.");
       ChartsHall.reconcile(activeUserId);
@@ -589,12 +620,27 @@ function renderSlots(){
     box.innerHTML = "";
     return;
   }
+  const showcase = isShowcase(h);
   box.innerHTML = h.slots.map((id, i) => {
     const card = id && byId.get(id);
     if(!card){
+      if(showcase){
+        return `<div class="hof-slot showcase">
+          <div class="hof-vacant">Membre ${String(i + 1).padStart(2, "0")}</div>
+        </div>`;
+      }
       return `<button type="button" class="hof-slot" data-slot="${i}">
         <div class="hof-vacant"><b>+</b>Membre ${String(i + 1).padStart(2, "0")}<br>Choisis une carte</div>
       </button>`;
+    }
+    if(showcase){
+      return `<div class="hof-slot filled showcase">
+        <div class="hof-art" style="background-image:url('${artUrl(card)}')"></div>
+        <div class="hof-meta">
+          <div class="name">${esc(card.name)}</div>
+          <div class="sub">${esc(TIERS[card.rarete] || "")} · ${esc(INSTR[card.instrument] || card.instrument || "")}</div>
+        </div>
+      </div>`;
     }
     return `<button type="button" class="hof-slot filled" data-slot="${i}">
       <div class="hof-art" style="background-image:url('${artUrl(card)}')"></div>
@@ -608,17 +654,31 @@ function renderSlots(){
 function render(){
   const h = hall();
   const hasHall = h.size > 0;
-  const showSize = hasHall || pickingSize;
+  const composing = isComposing(h);
+  const showcase = isShowcase(h);
+  const complete = ChartsHall.isComplete(h);
+  if(h.published && !editing) editing = false;
   $("pageTitle").textContent = window.ChartsAccounts ? ChartsAccounts.name(activeUserId) : "Profil";
   const filled = h.slots.filter(Boolean).length;
-  $("pageMeta").textContent = hasHall
-    ? `Hall of Fame · ${filled} / ${h.size}`
-    : "Ton profil";
-  $("hofLead").hidden = false;
+  if(showcase){
+    $("pageMeta").textContent = `Hall of Fame · ${h.size} membres`;
+    $("hofLead").textContent = "Ton groupe vitrine, visible sur ton profil.";
+  } else if(composing){
+    $("pageMeta").textContent = `Composition · ${filled} / ${h.size}`;
+    $("hofLead").textContent = "Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Valide-le pour le mettre en avant sur ton profil. Si l’une des cartes est vendue ou défaussée, le Hall of Fame est effacé.";
+  } else {
+    $("pageMeta").textContent = "Ton profil";
+    $("hofLead").textContent = "Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.";
+  }
+  $("hofPublishedNote").hidden = !showcase;
   $("hofCreate").hidden = hasHall || pickingSize;
-  $("hofEmpty").hidden = !pickingSize || hasHall;
-  $("sizeRow").hidden = !showSize;
+  $("hofEmpty").hidden = !pickingSize;
+  $("sizeRow").hidden = !pickingSize;
   $("hofTools").hidden = !hasHall;
+  $("hofEdit").hidden = !showcase;
+  $("hofResize").hidden = !composing;
+  $("hofValidate").hidden = !composing;
+  $("hofValidate").disabled = !complete;
   renderSize();
   renderSlots();
   refreshCredits();
@@ -702,37 +762,61 @@ async function setSize(n){
   const slots = (h.slots || []).slice();
   while(slots.length < size) slots.push("");
   pickingSize = false;
-  await persist({ size, slots: slots.slice(0, size) });
+  editing = true;
+  await persist({ size, slots: slots.slice(0, size), published: false });
 }
 async function setSlot(i, cardId){
   const h = hall();
-  if(!h.size) return;
+  if(!h.size || !isComposing(h)) return;
   const slots = h.slots.slice();
   slots[i] = cardId || "";
   closePick();
-  await persist({ size: h.size, slots });
+  await persist({ size: h.size, slots, published: false });
+}
+async function validateHall(){
+  const h = hall();
+  if(!ChartsHall.isComplete(h)){
+    alert("Complète tous les membres avant de valider.");
+    return;
+  }
+  editing = false;
+  pickingSize = false;
+  await persist({ size: h.size, slots: h.slots, published: true });
 }
 async function clearHall(){
   if(!confirm("Effacer ton Hall of Fame ?")) return;
   pickingSize = false;
-  await persist({ size: 0, slots: [] });
+  editing = false;
+  closePick();
+  await persist({ size: 0, slots: [], published: false });
+}
+async function startEdit(){
+  const h = hall();
+  if(!h.size) return;
+  editing = true;
+  pickingSize = false;
+  await persist({ size: h.size, slots: h.slots, published: false });
 }
 
 $("hofCreate").addEventListener("click", () => {
   pickingSize = true;
+  editing = true;
   render();
 });
+$("hofEdit").addEventListener("click", () => { startEdit(); });
 $("hofResize").addEventListener("click", () => {
   pickingSize = true;
+  editing = true;
   render();
 });
+$("hofValidate").addEventListener("click", () => { validateHall(); });
 $("hofClear").addEventListener("click", () => { clearHall(); });
 $("sizeRow").addEventListener("click", ev => {
   const btn = ev.target.closest("[data-size]");
   if(btn) setSize(Number(btn.dataset.size));
 });
 $("hofSlots").addEventListener("click", ev => {
-  const btn = ev.target.closest("[data-slot]");
+  const btn = ev.target.closest("button[data-slot]");
   if(!btn) return;
   openPick(Number(btn.dataset.slot));
 });

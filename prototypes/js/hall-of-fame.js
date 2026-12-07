@@ -7,7 +7,7 @@
   }
 
   function empty() {
-    return { size: 0, slots: [] };
+    return { size: 0, slots: [], published: false };
   }
 
   function ownedMap(uid) {
@@ -24,31 +24,35 @@
     }
   }
 
+  function normalize(raw) {
+    if (!raw || typeof raw !== "object") return empty();
+    var size = Math.max(0, Math.min(MAX, Number(raw.size) || 0));
+    var slots = Array.isArray(raw.slots) ? raw.slots.map(function (id) { return id ? String(id) : ""; }) : [];
+    while (slots.length < size) slots.push("");
+    if (slots.length > size) slots = slots.slice(0, size);
+    var published = !!raw.published && size > 0 && slots.every(Boolean);
+    return { size: size, slots: slots, published: published };
+  }
+
   function read(uid) {
     try {
-      var raw = JSON.parse(localStorage.getItem(key(uid)) || "");
-      if (raw && typeof raw === "object") {
-        var size = Math.max(0, Math.min(MAX, Number(raw.size) || 0));
-        var slots = Array.isArray(raw.slots) ? raw.slots.map(function (id) { return id ? String(id) : ""; }) : [];
-        while (slots.length < size) slots.push("");
-        if (slots.length > size) slots = slots.slice(0, size);
-        return { size: size, slots: slots };
-      }
+      return normalize(JSON.parse(localStorage.getItem(key(uid)) || ""));
     } catch (e) {}
     return empty();
   }
 
   function write(uid, hall) {
     if (!uid) return;
-    localStorage.setItem(key(uid), JSON.stringify(hall && hall.size ? hall : empty()));
+    localStorage.setItem(key(uid), JSON.stringify(normalize(hall && hall.size ? hall : empty())));
   }
 
   function sanitize(uid, hall) {
-    hall = hall || empty();
+    hall = normalize(hall);
     if (!hall.size) return empty();
     var have = ownedMap(uid);
     var filled = (hall.slots || []).filter(Boolean);
     if (filled.some(function (id) { return !have[id]; })) return empty();
+    if (hall.published && filled.length !== hall.size) hall.published = false;
     return hall;
   }
 
@@ -62,5 +66,18 @@
     return load(uid);
   }
 
-  window.ChartsHall = { MAX: MAX, empty: empty, load: load, write: write, reconcile: reconcile };
+  function isComplete(hall) {
+    hall = normalize(hall);
+    return hall.size > 0 && hall.slots.length === hall.size && hall.slots.every(Boolean);
+  }
+
+  window.ChartsHall = {
+    MAX: MAX,
+    empty: empty,
+    load: load,
+    write: write,
+    reconcile: reconcile,
+    isComplete: isComplete,
+    normalize: normalize
+  };
 })();

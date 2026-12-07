@@ -38,6 +38,7 @@
     taille_invalide: "Choisis entre 1 et 8 membres.",
     trop_de_diamants: "Un seul diamant dans le groupe.",
     lineup_incomplet: "Complète les 5 postes avant de valider.",
+    hall_incomplet: "Complète tous les membres avant de valider le Hall of Fame.",
     competition_fermee: "Cette compétition n’est pas ouverte.",
     ligne_verrouillee: "Ce line-up est verrouillé pour la semaine en cours.",
     rarete_differente: "L’échange doit porter sur la même rareté.",
@@ -118,9 +119,10 @@
     localStorage.setItem(key(me, "owned"), JSON.stringify(ownedFrom(state.copies, state.favorites)));
     if (Object.prototype.hasOwnProperty.call(state, "hall")) {
       const h = state.hall;
-      localStorage.setItem(key(me, "hall"), JSON.stringify(
-        h && h.size ? { size: h.size, slots: h.slots || [] } : { size: 0, slots: [] }
-      ));
+      const next = h && h.size
+        ? { size: h.size, slots: h.slots || [], published: !!h.published }
+        : { size: 0, slots: [], published: false };
+      localStorage.setItem(key(me, "hall"), JSON.stringify(next));
     }
     document.dispatchEvent(new CustomEvent("charts:state", { detail: state }));
     document.dispatchEvent(new CustomEvent("charts:credits-changed"));
@@ -401,13 +403,14 @@
     return settle(call("set_favorite", { p_card_id: cardId, p_on: !!on }, data => data.state));
   }
 
-  function saveHall(size, slots) {
+  function saveHall(size, slots, published) {
     const clean = Array.isArray(slots)
       ? slots.map(id => (id ? String(id) : ""))
       : [];
     return call("save_hall_of_fame", {
       p_size: Math.max(0, Number(size) || 0),
-      p_slots: clean
+      p_slots: clean,
+      p_published: !!published
     }).catch(err => {
       sync().catch(() => {});
       throw err;
