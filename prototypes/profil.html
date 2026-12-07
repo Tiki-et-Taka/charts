@@ -181,21 +181,15 @@
     cursor: not-allowed;
     filter: none;
   }
+  #hofValidate {
+    margin-top: 28px;
+  }
   .hof-slot.showcase {
     cursor: default;
     border-style: solid;
     border-color: var(--line-hi);
   }
   .hof-slot.showcase:hover { border-color: var(--line-hi); }
-  .hof-showcase-note {
-    margin: 0 0 16px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-  .hof-showcase-note[hidden] { display: none; }
   .hof-empty {
     border: 1px dashed var(--line);
     padding: 28px 16px;
@@ -210,7 +204,7 @@
   }
   .hof-tools {
     display: flex; flex-wrap: wrap; gap: 10px;
-    margin: 0 0 18px;
+    margin: 24px 0 18px;
   }
   .hof-tools[hidden] { display: none; }
   .hof-ghost {
@@ -427,7 +421,6 @@
 
   <h2 class="section-title">Hall of Fame</h2>
   <p class="section-lead" id="hofLead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
-  <p class="hof-showcase-note" id="hofPublishedNote" hidden>Hall of Fame publié sur ton profil</p>
   <button type="button" class="hof-cta" id="hofCreate">Crée ton Hall of Fame</button>
   <div class="hof-empty" id="hofEmpty" hidden>
     <p>Choisis combien de membres tu veux dans ton groupe (1 à 8).</p>
@@ -435,12 +428,12 @@
   <div class="size-row" id="sizeRow" hidden>
     <span>Membres</span>
   </div>
+  <div class="hof-slots" id="hofSlots"></div>
   <div class="hof-tools" id="hofTools" hidden>
     <button type="button" class="hof-ghost" id="hofEdit">Modifier</button>
     <button type="button" class="hof-ghost" id="hofResize">Changer la taille</button>
     <button type="button" class="hof-ghost danger" id="hofClear">Effacer le Hall of Fame</button>
   </div>
-  <div class="hof-slots" id="hofSlots"></div>
   <button type="button" class="hof-cta" id="hofValidate" hidden disabled>Valider le Hall of Fame</button>
   <button type="button" class="logout" id="logoutBtn">Déconnexion</button>
 </main>
@@ -669,13 +662,13 @@ function render(){
     $("pageMeta").textContent = "Ton profil";
     $("hofLead").textContent = "Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.";
   }
-  $("hofPublishedNote").hidden = !showcase;
   $("hofCreate").hidden = hasHall || pickingSize;
   $("hofEmpty").hidden = !pickingSize;
   $("sizeRow").hidden = !pickingSize;
   $("hofTools").hidden = !hasHall;
   $("hofEdit").hidden = !showcase;
   $("hofResize").hidden = !composing;
+  $("hofClear").hidden = !composing;
   $("hofValidate").hidden = !composing;
   $("hofValidate").disabled = !complete;
   renderSize();
