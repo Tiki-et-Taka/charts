@@ -3430,6 +3430,10 @@ function openNotification(nid){
     }
   }
   refreshOffersBadge();
+  if(note.type === "fantasy"){
+    location.href = "fantasy.html?v=26#terminees";
+    return;
+  }
   if(note.type === "sold") goToMySales();
   else if(note.type === "offer" || note.type === "trade") goToMyOffers();
   else if(note.type === "offer_accepted" || note.type === "offer_rejected") goToMyOffers();
