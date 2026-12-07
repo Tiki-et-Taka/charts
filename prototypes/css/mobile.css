@@ -740,13 +740,19 @@
     box-sizing: border-box;
   }
   .tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap !important;
-    -webkit-overflow-scrolling: touch;
+    overflow: visible;
+    flex-wrap: wrap !important;
+    padding-top: 10px;
+    margin-top: -2px;
   }
   .tab {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 40px;
+  }
+  .tab .nav-badge {
+    top: -6px;
+    right: -4px;
   }
   .slots {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
