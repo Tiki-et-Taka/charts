@@ -460,7 +460,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a class="on" href="fantasy.html?v=23" aria-current="page">Arena</a>
+    <a class="on" href="fantasy.html?v=24" aria-current="page">Arena</a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -520,11 +520,11 @@
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=7"></script>
+<script src="js/charts-state.js?v=8"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=6"></script>
+<script src="js/fantasy-history.js?v=7"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const ACTIVE_USER_KEY = "charts.s1.activeUser";
@@ -741,19 +741,37 @@ function rankLabel(rank, total){
 async function doneHtml(entry){
   const comp = COMPS.find(c => c.id === entry.compId) || COMPS[0];
   const week = await ChartsListens.loadWeek(entry.weekStart);
+  const phase = ChartsHistory.resultPhase(entry);
+  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart);
   let result;
-  if(Number.isFinite(Number(entry.rank)) && Number(entry.rank) > 0){
-    const ranking = ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Classement : ${rankLabel(Number(entry.rank), Number(entry.players) || 1)}</a>`;
-    result = `<p class="comp-reward">Score final : ${ChartsListens.formatScore(entry.total)} pts${ranking}</p>`;
-  } else if(week){
-    const rows = byId.size ? ChartsHistory.standings(week, entry.compId, entry.weekStart, byId) : [];
+  if(phase === "final" || (Number.isFinite(Number(entry.rank)) && Number(entry.rank) > 0)){
+    const rank = Number(entry.rank) || (board || []).find(r => r.userId === activeUserId)?.rank || 0;
+    const total = Number.isFinite(Number(entry.total)) ? Number(entry.total)
+      : (board || []).find(r => r.userId === activeUserId)?.total;
+    const players = Number(entry.players) || (board ? board.length : 1);
+    const ranking = rank > 0
+      ? ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Classement : ${rankLabel(rank, players)}</a>`
+      : ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Voir le classement</a>`;
+    const scoreTxt = Number.isFinite(total)
+      ? `Score final : ${ChartsListens.formatScore(total)} pts`
+      : "Résultat publié";
+    result = `<p class="comp-reward">${scoreTxt}${ranking}</p>`;
+  } else if(week && byId.size){
+    const rows = ChartsHistory.standings(week, entry.compId, entry.weekStart, byId);
     const mine = rows.find(row => row.userId === activeUserId);
     const total = mine ? mine.total
       : ChartsListens.scoreWith(week, entry.slots, byId, lineupAlchemy({ slots: entry.slots })).total;
     const ranking = mine
-      ? ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Classement : ${rankLabel(mine.rank, rows.length)}</a>`
+      ? ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Classement provisoire : ${rankLabel(mine.rank, rows.length)}</a>`
       : "";
-    result = `<p class="comp-reward">Score final : ${ChartsListens.formatScore(total)} pts${ranking}</p>`;
+    const label = phase === "pending" ? "Score estimé" : "Score indicatif";
+    result = `<p class="comp-reward">${label} : ${ChartsListens.formatScore(total)} pts${ranking}</p>
+      <p class="comp-meta">${phase === "pending"
+        ? "Classement officiel en cours de publication."
+        : `Résultat officiel le ${esc(shortDay(ChartsHistory.resultDate(entry.weekStart)))}.`}</p>`;
+  } else if(phase === "pending"){
+    result = `<p class="comp-reward">Classement en cours de publication.</p>
+      <p class="comp-meta"><a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Ouvrir le classement</a></p>`;
   } else {
     result = `<p class="comp-reward">Résultat le ${esc(shortDay(ChartsHistory.resultDate(entry.weekStart)))}</p>`;
   }
@@ -777,7 +795,10 @@ async function renderHistory(){
     ? ChartsHistory.ongoing(activeUserId)
     : ChartsHistory.finished(activeUserId);
   if(!entries.length){
-    root.innerHTML = `<p class="empty">${shown === "live" ? "Aucune compétition en cours." : "Aucune compétition terminée."}</p>`;
+    const tip = shown === "live"
+      ? "Aucune compétition en cours. Valide un line-up dans « Compétitions futures » avant le lundi 00:00."
+      : "Aucune compétition terminée pour l’instant.";
+    root.innerHTML = `<p class="empty">${tip}</p>`;
     return;
   }
   const html = await Promise.all(entries.map(doneHtml));
@@ -900,6 +921,8 @@ function render(){
     return;
   }
 
+  const nextWeek = ChartsHistory.nextWeekStart();
+  const nextLbl = ChartsHistory.weekLabel(nextWeek);
   root.innerHTML = list.map(comp => {
     const soon = comp.status === "soon";
     const validated = isLineupValidated(comp.id);
@@ -911,13 +934,15 @@ function render(){
           ? `${comp.href}&edit=1`
           : `${comp.href}?edit=1`;
         cta = `<div class="comp-actions">
-          <span class="comp-validated">Line-up validé</span>
+          <span class="comp-validated">Line-up validé pour la semaine ${esc(nextLbl)}</span>
           <a class="comp-modify" href="${editHref}">Modifie ton line-up</a>
         </div>`;
       } else if(inscribed){
-        cta = `<a class="comp-cta" href="${comp.href}">Continuer ton lineup →</a>`;
+        cta = `<a class="comp-cta" href="${comp.href}">Continuer ton lineup →</a>
+          <p class="comp-meta">À valider avant le verrouillage pour jouer la semaine ${esc(nextLbl)}.</p>`;
       } else {
-        cta = `<a class="comp-cta" href="${comp.href}">Créer ton lineup →</a>`;
+        cta = `<a class="comp-cta" href="${comp.href}">Créer ton lineup →</a>
+          <p class="comp-meta">Compose et valide ton groupe pour la semaine ${esc(nextLbl)}.</p>`;
       }
     }
     const reward = comp.reward != null

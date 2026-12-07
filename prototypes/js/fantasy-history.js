@@ -1,7 +1,7 @@
 /* Historique Fantasy : un line-up validé vaut pour la semaine de compétition
-   qui commence au verrouillage suivant (lundi 00:00). Dès que cette semaine a
-   commencé, il passe dans l'historique du joueur et le line-up de la semaine
-   suivante repart vide (Créer ton lineup). */
+   qui commence au verrouillage suivant (lundi 00:00 Paris). Dès que cette
+   semaine a commencé, il passe dans l'historique. Le brouillon de la semaine
+   suivante est pré-rempli (cartes reprises, à revalider). */
 (function () {
   const COMP_ID = "all-stars-5";
 
@@ -32,8 +32,25 @@
     return Array.isArray(items) ? items : [];
   }
 
-  function nextWeekStart() {
-    return isoDate(window.ChartsLock.next());
+  /* Lundi de référence : serveur (Paris) si connu, sinon navigateur. */
+  function clockMonday(now = new Date()) {
+    const clock = read("charts.s1.fantasyClock", null);
+    if (clock && clock.currentMonday && /^\d{4}-\d{2}-\d{2}$/.test(clock.currentMonday)) {
+      return clock.currentMonday;
+    }
+    const d = new Date(now);
+    const day = (d.getDay() + 6) % 7; // lundi = 0
+    d.setDate(d.getDate() - day);
+    d.setHours(0, 0, 0, 0);
+    return isoDate(d);
+  }
+
+  function nextWeekStart(now = new Date()) {
+    const clock = read("charts.s1.fantasyClock", null);
+    if (clock && clock.nextMonday && /^\d{4}-\d{2}-\d{2}$/.test(clock.nextMonday)) {
+      return clock.nextMonday;
+    }
+    return isoDate(window.ChartsLock.next(now));
   }
 
   function rollover(userId, now = new Date()) {
@@ -42,7 +59,7 @@
     const lineup = read(lineupKey(userId), null);
     if (!lineup || !lineup.locked || !lineup.slots) return false;
     if (!lineup.weekStart) {
-      lineup.weekStart = nextWeekStart();
+      lineup.weekStart = nextWeekStart(now);
       localStorage.setItem(lineupKey(userId), JSON.stringify(lineup));
       return false;
     }
@@ -53,9 +70,9 @@
       history.sort((a, b) => b.weekStart.localeCompare(a.weekStart));
       localStorage.setItem(historyKey(userId), JSON.stringify(history));
     }
+    // Brouillon suivant : mêmes cartes, non validé.
     lineup.locked = false;
-    lineup.slots = { voix: null, ryt1: null, ryt2: null, melo1: null, melo2: null };
-    delete lineup.weekStart;
+    lineup.weekStart = nextWeekStart(now);
     localStorage.setItem(lineupKey(userId), JSON.stringify(lineup));
     return true;
   }
@@ -80,10 +97,13 @@
   }
 
   function isOngoing(entry, now = new Date()) {
-    const start = startOf(entry.weekStart);
-    const stop = new Date(start);
-    stop.setDate(stop.getDate() + 7);
-    return now >= start && now < stop;
+    const current = clockMonday(now);
+    return entry.weekStart === current;
+  }
+
+  function isFinished(entry, now = new Date()) {
+    const current = clockMonday(now);
+    return entry.weekStart < current;
   }
 
   function ongoing(userId, now = new Date()) {
@@ -91,7 +111,12 @@
   }
 
   function finished(userId, now = new Date()) {
-    return list(userId).filter(entry => now >= startOf(entry.weekStart) && !isOngoing(entry, now));
+    return list(userId).filter(entry => isFinished(entry, now));
+  }
+
+  function lastFinished(userId, now = new Date()) {
+    const rows = finished(userId, now);
+    return rows.length ? rows[0] : null;
   }
 
   function participants(compId, weekStart) {
@@ -104,8 +129,7 @@
     return out;
   }
 
-  /* Classement d'une compétition terminée : tous les joueurs engagés, notés sur
-     l'archive de la semaine. Ex æquo = même rang (1, 1, 3). */
+  /* Classement d'une compétition terminée : board serveur d'abord, sinon archive. */
   function standings(week, compId, weekStart, byId) {
     const boards = read("charts.s1.fantasyBoards", {});
     const board = boards && boards[`${compId}|${weekStart}`];
@@ -115,13 +139,16 @@
         pseudo: row.pseudo,
         total: Number(row.total) || 0,
         rank: Number(row.rank) || 0,
-        reward: Number(row.reward) || 0
+        reward: Number(row.reward) || 0,
+        final: true
       }));
     }
+    if (!week || !byId) return [];
     const L = window.ChartsListens;
     const rows = participants(compId, weekStart).map(row => ({
       ...row,
-      total: L.scoreWith(week, row.slots, byId, L.alchemy(row.slots, byId)).total
+      total: L.scoreWith(week, row.slots, byId, L.alchemy(row.slots, byId)).total,
+      final: false
     }));
     rows.sort((a, b) => b.total - a.total);
     rows.forEach((row, i) => {
@@ -129,6 +156,21 @@
       row.rank = prev && Math.abs(prev.total - row.total) < 1e-9 ? prev.rank : i + 1;
     });
     return rows;
+  }
+
+  function boardFor(compId, weekStart) {
+    const boards = read("charts.s1.fantasyBoards", {});
+    const board = boards && boards[`${compId}|${weekStart}`];
+    return Array.isArray(board) && board.length ? board : null;
+  }
+
+  /* État d'affichage d'une semaine terminée. */
+  function resultPhase(entry, now = new Date()) {
+    if (Number.isFinite(Number(entry.rank)) && Number(entry.rank) > 0) return "final";
+    if (entry.finalized) return "final";
+    if (boardFor(entry.compId, entry.weekStart)) return "final";
+    if (now >= resultDate(entry.weekStart)) return "pending";
+    return "scheduled";
   }
 
   function rankingUrl(compId, weekStart) {
@@ -180,8 +222,8 @@
   if (!window.ChartsState) seedMocks();
 
   window.ChartsHistory = {
-    COMP_ID, list, ongoing, finished, isOngoing, activeUses, rollover,
-    participants, standings, rankingUrl,
-    nextWeekStart, weekEnd, resultDate, weekLabel
+    COMP_ID, list, ongoing, finished, lastFinished, isOngoing, isFinished, activeUses, rollover,
+    participants, standings, boardFor, resultPhase, rankingUrl,
+    nextWeekStart, clockMonday, weekEnd, resultDate, weekLabel
   };
 })();

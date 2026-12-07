@@ -219,6 +219,13 @@
     localStorage.setItem(key(me, "lineup"), JSON.stringify(lineup));
     localStorage.setItem(key(me, "fantasyHistory"), JSON.stringify(fantasy.history || []));
     localStorage.setItem(BOARDS_KEY, JSON.stringify(fantasy.boards || {}));
+    if (fantasy.currentMonday) {
+      localStorage.setItem("charts.s1.fantasyClock", JSON.stringify({
+        currentMonday: fantasy.currentMonday,
+        nextMonday: fantasy.nextMonday || null,
+        at: Date.now()
+      }));
+    }
     const ids = [];
     for (const board of Object.values(fantasy.boards || {})) {
       for (const row of board || []) {

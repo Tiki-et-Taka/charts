@@ -304,11 +304,11 @@
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=7"></script>
+<script src="js/charts-state.js?v=8"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=6"></script>
+<script src="js/fantasy-history.js?v=7"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const COMP_TITLES = { "all-stars-5": "All Stars — 5" };
@@ -388,35 +388,50 @@ async function render(){
   document.title = `Charts — Classement ${title}`;
   const sub = `${title} · Semaine ${ChartsHistory.weekLabel(weekStart)}`;
   $("rankingSub").textContent = sub;
+  const now = new Date();
+  const due = ChartsHistory.resultDate(weekStart);
+  const finished = weekStart < ChartsHistory.clockMonday(now);
+
   if(window.ChartsState){
     await ChartsState.ready().catch(() => null);
     let rows = [];
     try { rows = await ChartsState.standings(compId, weekStart); }
     catch { rows = []; }
     if(!rows.length){
-      body.innerHTML = `<p class="empty">Résultat le ${esc(shortDay(ChartsHistory.resultDate(weekStart)))}.</p>`;
+      const board = ChartsHistory.boardFor(compId, weekStart);
+      if(board && board.length) rows = board;
+    }
+    if(rows.length){
+      if(window.ChartsAccounts) await ChartsAccounts.refreshProfiles().catch(() => null);
+      $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""}`;
+      body.innerHTML = rankingTable(rows);
       return;
     }
-    if(window.ChartsAccounts) await ChartsAccounts.refreshProfiles().catch(() => null);
-    $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""}`;
-    body.innerHTML = rankingTable(rows);
-    return;
   }
+
   const [week, catalog] = await Promise.all([
     ChartsListens.loadWeek(weekStart),
     ChartsApi.catalog().catch(() => null)
   ]);
-  if(!week || !catalog){
-    body.innerHTML = `<p class="empty">Résultat le ${esc(shortDay(ChartsHistory.resultDate(weekStart)))}.</p>`;
-    return;
+  if(week && catalog){
+    const rows = ChartsHistory.standings(week, compId, weekStart, cardsById(catalog));
+    if(rows.length){
+      $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""} · provisoire`;
+      body.innerHTML = rankingTable(rows)
+        + (finished && now >= due
+          ? `<p class="empty">Classement provisoire — publication officielle en cours.</p>`
+          : `<p class="empty">Classement provisoire — officiel le ${esc(shortDay(due))}.</p>`);
+      return;
+    }
   }
-  const rows = ChartsHistory.standings(week, compId, weekStart, cardsById(catalog));
-  if(!rows.length){
-    body.innerHTML = `<p class="empty">Aucun participant.</p>`;
-    return;
+
+  if(!finished){
+    body.innerHTML = `<p class="empty">Cette semaine est encore en cours. Résultat le ${esc(shortDay(due))}.</p>`;
+  } else if(now < due){
+    body.innerHTML = `<p class="empty">Résultat le ${esc(shortDay(due))}.</p>`;
+  } else {
+    body.innerHTML = `<p class="empty">Classement en cours de publication. Reviens un peu plus tard.</p>`;
   }
-  $("rankingSub").textContent = `${sub} · ${rows.length.toLocaleString("fr-FR")} participant${rows.length > 1 ? "s" : ""}`;
-  body.innerHTML = rankingTable(rows);
 }
 function rankingTable(rows){
   return `<table class="ranking">
