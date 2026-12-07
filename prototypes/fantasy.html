@@ -460,7 +460,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a class="on" href="fantasy.html?v=24" aria-current="page">Arena</a>
+    <a class="on" href="fantasy.html?v=25" aria-current="page">Arena</a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -591,6 +591,7 @@ const COMPS = [
 
 let activeUserId = "u1";
 let tab = "all";
+let catalog = [];
 let byId = new Map();
 
 const $ = id => document.getElementById(id);
@@ -994,16 +995,20 @@ async function boot(){
     ChartsNotif.bind({ getUserId: () => activeUserId });
   }
   loadActiveUser();
+  render();
   try {
     const [doc] = await Promise.all([
       ChartsApi.catalog(),
       window.ChartsState ? ChartsState.ready() : null
     ]);
-    byId = new Map(cardsFromCatalog(doc).map(c => [c.id, c]));
-  } catch {}
+    catalog = cardsFromCatalog(doc);
+    byId = new Map(catalog.map(c => [c.id, c]));
+  } catch (err) {
+    console.warn("[Charts] Arena boot :", err && err.message || err);
+  }
   render();
 }
-document.addEventListener("charts:fantasy", () => { if(byId.size) render(); });
+document.addEventListener("charts:fantasy", () => { render(); });
 window.addEventListener("resize", scaleMiniCards);
 boot();
 setInterval(() => {
