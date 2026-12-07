@@ -774,7 +774,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a class="on" href="fantasy.html?v=23" aria-current="page">Arena</a>
+    <a class="on" href="fantasy.html?v=26" aria-current="page">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -791,7 +791,7 @@
 </header>
 
 <main class="wrap">
-  <a class="back" href="fantasy.html?v=23">← Retour aux compétitions</a>
+  <a class="back" href="fantasy.html?v=26">← Retour aux compétitions</a>
 
   <section class="hero" aria-label="Compétition">
     <div>
@@ -895,7 +895,7 @@
 
 <script src="js/profile-avatar.js?v=3"></script>
 <script src="js/profile-drawer.js?v=1"></script>
-<script src="js/notifications.js?v=3"></script>
+<script src="js/notifications.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
@@ -904,7 +904,7 @@
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=7"></script>
+<script src="js/fantasy-history.js?v=8"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const ACTIVE_USER_KEY = "charts.s1.activeUser";
@@ -1612,7 +1612,7 @@ $("btnLock").addEventListener("click", async () => {
       return;
     }
     editSession = false;
-    location.href = "fantasy.html?v=23";
+    location.href = "fantasy.html?v=26";
     return;
   }
   lu.locked = true;
@@ -1620,7 +1620,7 @@ $("btnLock").addEventListener("click", async () => {
   lu.weekStart = ChartsHistory.nextWeekStart();
   saveLineup(lu);
   editSession = false;
-  location.href = "fantasy.html?v=23";
+  location.href = "fantasy.html?v=26";
 });
 $("btnUnlock").addEventListener("click", () => {
   const lu = loadLineup();
@@ -1706,7 +1706,7 @@ document.addEventListener("charts:fantasy", () => {
 boot();
 document.addEventListener("charts:credits-changed", () => syncUserUI());
 </script>
-<script src="js/mobile-ui.js?v=23"></script>
+<script src="js/mobile-ui.js?v=24"></script>
 <script src="js/pwa-install.js?v=3"></script>
 </body>
 </html>

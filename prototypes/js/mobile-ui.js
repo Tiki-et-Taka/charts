@@ -50,19 +50,41 @@
     if (n < 1) el.setAttribute("hidden", "");
     else el.removeAttribute("hidden");
   }
+  function readArenaUnseen() {
+    try {
+      var me = uid();
+      if (!me || !window.ChartsHistory || !ChartsHistory.unseenCount) return 0;
+      return ChartsHistory.unseenCount(me);
+    } catch (e) { return 0; }
+  }
+  function arenaHref(n) {
+    return n > 0 ? "fantasy.html?v=26#terminees" : "fantasy.html?v=26";
+  }
   function syncBadges() {
     var packs = readPacks();
     var fresh = readFresh();
+    var arena = readArenaUnseen();
     setBadge(document.getElementById("packsBadge"), packs);
     setBadge(document.getElementById("packTileBadge"), packs);
     if (!/\bjoueur=/.test(location.search)) {
       setBadge(document.getElementById("albumNewBadge"), fresh);
       setBadge(document.getElementById("albumTileBadge"), fresh);
     }
+    setBadge(document.getElementById("arenaNavBadge"), arena);
+    setBadge(document.getElementById("arenaTileBadge"), arena);
+    setBadge(document.getElementById("doneTabBadge"), arena);
+    var href = arenaHref(arena);
+    ["arenaNavLink", "arenaTileLink"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.setAttribute("href", href);
+    });
     var bar = document.getElementById("mobileTabBar");
     if (bar) {
       setBadge(bar.querySelector('[data-tab-badge="packs"]'), packs);
       setBadge(bar.querySelector('[data-tab-badge="album"]'), fresh);
+      setBadge(bar.querySelector('[data-tab-badge="arena"]'), arena);
+      var arenaTab = bar.querySelector('[data-tab="arena"]');
+      if (arenaTab) arenaTab.setAttribute("href", href);
     }
   }
   window.ChartsMobile = { mq: MQ, on: on, syncTabbar: syncTabbar, syncBadges: syncBadges };
@@ -90,7 +112,7 @@
     if (id === "boosters") return "booster.html?v=16";
     if (id === "classeur") return "classeur.html?v=10";
     if (id === "marche") return "booster.html?v=16#marche";
-    return "fantasy.html?v=23";
+    return "fantasy.html?v=26#terminees";
   }
 
   function injectBar() {
@@ -106,7 +128,10 @@
       var badge = "";
       if (id === "boosters") badge = '<span class="nav-badge" data-tab-badge="packs" hidden>0</span>';
       if (id === "classeur") badge = '<span class="nav-badge" data-tab-badge="album" hidden>0</span>';
-      return '<a class="mobile-tab' + onCls + '" data-tab="' + id + '" href="' + tabHref(id) + '">' +
+      if (id === "arena") badge = '<span class="nav-badge" data-tab-badge="arena" hidden>0</span>';
+      var href = tabHref(id);
+      if (id === "arena" && readArenaUnseen() < 1) href = "fantasy.html?v=26";
+      return '<a class="mobile-tab' + onCls + '" data-tab="' + id + '" href="' + href + '">' +
         ICO[id] + "<span>" + LABELS[id] + "</span>" + badge + "</a>";
     }).join("");
     nav.innerHTML =
@@ -191,6 +216,8 @@
   }
   document.addEventListener("charts:state", syncBadges);
   document.addEventListener("charts:credits-changed", syncBadges);
+  document.addEventListener("charts:fantasy", syncBadges);
+  document.addEventListener("charts:fantasy-reveal", syncBadges);
   window.addEventListener("hashchange", function () {
     var cur = pageKey();
     document.querySelectorAll(".mobile-tab").forEach(function (a) {

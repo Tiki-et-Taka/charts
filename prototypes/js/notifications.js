@@ -288,6 +288,10 @@
     }
     refreshBadge();
     setOpen(false);
+    if (note.type === "fantasy") {
+      location.href = "fantasy.html?v=26#terminees";
+      return;
+    }
     location.href = marketUrl(tabForNote(note));
   }
 

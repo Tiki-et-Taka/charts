@@ -293,7 +293,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a href="fantasy.html?v=23">Arena</a>
+    <a href="fantasy.html?v=26" id="arenaNavLink">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -370,12 +370,13 @@
 
 <script src="js/profile-avatar.js?v=3"></script>
 <script src="js/profile-drawer.js?v=1"></script>
-<script src="js/notifications.js?v=3"></script>
+<script src="js/notifications.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=7"></script>
+<script src="js/charts-state.js?v=8"></script>
+<script src="js/fantasy-history.js?v=8"></script>
 <script src="js/hall-of-fame.js?v=1"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
@@ -626,7 +627,7 @@ boot();
 document.addEventListener("charts:state", () => { ChartsHall.reconcile(activeUserId); render(); });
 document.addEventListener("charts:credits-changed", refreshCredits);
 </script>
-<script src="js/mobile-ui.js?v=23"></script>
+<script src="js/mobile-ui.js?v=24"></script>
 <script src="js/pwa-install.js?v=3"></script>
 </body>
 </html>

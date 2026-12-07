@@ -153,6 +153,7 @@
     margin-bottom: 22px;
   }
   .tab {
+    position: relative;
     appearance: none;
     border: 1px solid var(--line);
     background: transparent;
@@ -169,6 +170,13 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-ink);
+  }
+  .tab .nav-badge {
+    top: -8px; right: -8px;
+  }
+  .tab.on .nav-badge {
+    background: var(--ink);
+    color: var(--bg);
   }
 
   .comp-list { display: grid; gap: 14px; }
@@ -353,6 +361,7 @@
   .comp-cta {
     display: inline-flex; align-items: center; justify-content: center;
     padding: 12px 16px;
+    border: 0;
     background: var(--accent); color: var(--accent-ink);
     font-family: var(--font-display);
     font-size: 12px;
@@ -360,8 +369,160 @@
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
   }
   .comp-cta:hover { filter: brightness(1.06); }
+  .comp-cta.ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .comp-cta.ghost:hover { border-color: var(--line-hi); filter: none; }
+
+  .reveal-veil {
+    position: fixed; inset: 0;
+    background: rgba(28, 24, 20, .58);
+    z-index: 60;
+    opacity: 0;
+    transition: opacity .28s ease;
+  }
+  .reveal-veil.open { opacity: 1; }
+  .reveal {
+    position: fixed; inset: auto 0 0;
+    max-height: min(92vh, 820px);
+    margin: 0 auto;
+    width: min(640px, 100%);
+    background: var(--bg);
+    border-top: 1px solid var(--line-hi);
+    z-index: 65;
+    display: flex; flex-direction: column;
+    transform: translateY(24px);
+    opacity: 0;
+    transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .28s ease;
+    overflow: hidden;
+  }
+  .reveal.open {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  .reveal-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .reveal-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4vw, 28px);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .reveal-head .meta {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .reveal-close {
+    appearance: none; border: 1px solid var(--line);
+    background: transparent; color: var(--ink);
+    width: 36px; height: 36px;
+    font-size: 18px; line-height: 1;
+    cursor: pointer; flex: 0 0 auto;
+  }
+  .reveal-close:hover { border-color: var(--line-hi); }
+  .reveal-body {
+    padding: 18px 20px 28px;
+    overflow: auto;
+    display: grid; gap: 18px;
+  }
+  .reveal-hero {
+    display: grid; gap: 8px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .reveal-score {
+    font-family: var(--font-display);
+    font-size: clamp(34px, 7vw, 48px);
+    letter-spacing: .02em;
+    line-height: .95;
+  }
+  .reveal-rank {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .reveal-rank sup { text-transform: lowercase; }
+  .reveal-prize {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .reveal-slots { display: grid; gap: 10px; }
+  .reveal-slot {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .reveal-slot:last-child { border-bottom: 0; }
+  .reveal-slot .role {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .reveal-slot .name {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+  .reveal-slot .form {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .04em;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .reveal-slot .form .hot {
+    display: block;
+    margin-top: 2px;
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .reveal-bonus {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .reveal-actions {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    padding-top: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-veil, .reveal { transition: none; }
+  }
   .comp-validated {
     font-family: var(--font-display);
     font-size: 12px;
@@ -460,7 +621,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a class="on" href="fantasy.html?v=25" aria-current="page">Arena</a>
+    <a class="on" href="fantasy.html?v=26" aria-current="page">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -485,7 +646,7 @@
   <div class="tabs" role="tablist" aria-label="Compétitions">
     <button type="button" class="tab on" data-tab="all" role="tab" aria-selected="true">Compétitions futures</button>
     <button type="button" class="tab" data-tab="live" role="tab" aria-selected="false">En cours</button>
-    <button type="button" class="tab" data-tab="done" role="tab" aria-selected="false">Terminées</button>
+    <button type="button" class="tab" data-tab="done" role="tab" aria-selected="false">Terminées<span class="nav-badge" id="doneTabBadge" hidden>0</span></button>
   </div>
 
   <div class="comp-list" id="compList" role="list"></div>
@@ -497,6 +658,18 @@
     </nav>
   </footer>
 </main>
+
+<div class="reveal-veil" id="revealVeil" hidden></div>
+<section class="reveal" id="revealPanel" role="dialog" aria-modal="true" aria-labelledby="revealTitle" hidden>
+  <div class="reveal-head">
+    <div>
+      <h2 id="revealTitle">Résultats</h2>
+      <p class="meta" id="revealMeta"></p>
+    </div>
+    <button type="button" class="reveal-close" id="revealClose" aria-label="Fermer">×</button>
+  </div>
+  <div class="reveal-body" id="revealBody"></div>
+</section>
 
 <div class="drawer-veil" id="drawerVeil" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
@@ -515,7 +688,7 @@
 
 <script src="js/profile-avatar.js?v=3"></script>
 <script src="js/profile-drawer.js?v=1"></script>
-<script src="js/notifications.js?v=3"></script>
+<script src="js/notifications.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
@@ -524,7 +697,7 @@
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/weekly-listens.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=7"></script>
+<script src="js/fantasy-history.js?v=8"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const ACTIVE_USER_KEY = "charts.s1.activeUser";
@@ -568,6 +741,13 @@ const TIERS = {
 };
 const CW = 260, CH = 364;
 const SLOT_KEYS = ["voix", "ryt1", "ryt2", "melo1", "melo2"];
+const SLOT_ROLES = {
+  voix: "Voix",
+  ryt1: "Rythme",
+  ryt2: "Rythme",
+  melo1: "Mélodie",
+  melo2: "Mélodie"
+};
 const COMPS = [
   {
     id: "all-stars-5",
@@ -739,24 +919,77 @@ function rankLabel(rank, total){
   const n = total.toLocaleString("fr-FR");
   return rank === 1 ? `1<sup>er</sup>/${n}` : `${rank.toLocaleString("fr-FR")}<sup>e</sup>/${n}`;
 }
+function entryReward(entry){
+  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart) || [];
+  const mine = board.find(r => r.userId === activeUserId);
+  if(mine && Number.isFinite(Number(mine.reward))) return Number(mine.reward) || 0;
+  return Number(entry.reward) || 0;
+}
+function entryRank(entry){
+  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart) || [];
+  const mine = board.find(r => r.userId === activeUserId);
+  return Number(entry.rank) || (mine && mine.rank) || 0;
+}
+function entryTotal(entry){
+  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart) || [];
+  const mine = board.find(r => r.userId === activeUserId);
+  if(Number.isFinite(Number(entry.total))) return Number(entry.total);
+  if(mine && Number.isFinite(Number(mine.total))) return Number(mine.total);
+  return null;
+}
+function entryPlayers(entry){
+  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart);
+  return Number(entry.players) || (board ? board.length : 1);
+}
+function findHistoryEntry(compId, weekStart){
+  return ChartsHistory.list(activeUserId).find(e => e.compId === compId && e.weekStart === weekStart) || null;
+}
+function syncArenaBadges(){
+  if(ChartsHistory.refreshArenaBadges) ChartsHistory.refreshArenaBadges(activeUserId);
+  else if(window.ChartsMobile && ChartsMobile.syncBadges) ChartsMobile.syncBadges();
+}
 async function doneHtml(entry){
   const comp = COMPS.find(c => c.id === entry.compId) || COMPS[0];
   const week = await ChartsListens.loadWeek(entry.weekStart);
   const phase = ChartsHistory.resultPhase(entry);
-  const board = ChartsHistory.boardFor(entry.compId, entry.weekStart);
+  const finalReady = ChartsHistory.hasFinalResult(entry);
+  const revealed = ChartsHistory.isRevealed(activeUserId, entry.compId, entry.weekStart);
+  const weekLbl = `Semaine ${esc(ChartsHistory.weekLabel(entry.weekStart))}`;
+  const meta = ChartsHistory.isOngoing(entry)
+    ? `<p class="comp-meta">${weekLbl}</p><p class="comp-meta"><span class="lock end">Fin dans ${ChartsLock.remainingLabel()}</span></p>`
+    : `<p class="comp-meta">${weekLbl} · ${comp.slots} musiciens</p>`;
+
+  if(tab === "done" && finalReady && !revealed){
+    return `<article class="comp has-lineup reveal-pending" role="listitem">
+      <div>
+        ${meta}
+        <h2 class="comp-title">${comp.title}</h2>
+        <p class="comp-reward">Résultats prêts</p>
+        <p class="comp-meta">Découvre les perfs de ton line-up et tes récompenses.</p>
+      </div>
+      ${minisHtml(slotCards(entry.slots))}
+      <div class="comp-actions">
+        <button type="button" class="comp-cta" data-reveal="${esc(entry.compId)}|${esc(entry.weekStart)}">Voir résultats</button>
+      </div>
+    </article>`;
+  }
+
   let result;
-  if(phase === "final" || (Number.isFinite(Number(entry.rank)) && Number(entry.rank) > 0)){
-    const rank = Number(entry.rank) || (board || []).find(r => r.userId === activeUserId)?.rank || 0;
-    const total = Number.isFinite(Number(entry.total)) ? Number(entry.total)
-      : (board || []).find(r => r.userId === activeUserId)?.total;
-    const players = Number(entry.players) || (board ? board.length : 1);
+  if(finalReady){
+    const rank = entryRank(entry);
+    const total = entryTotal(entry);
+    const players = entryPlayers(entry);
+    const reward = entryReward(entry);
     const ranking = rank > 0
       ? ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Classement : ${rankLabel(rank, players)}</a>`
       : ` · <a class="comp-rank" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Voir le classement</a>`;
     const scoreTxt = Number.isFinite(total)
       ? `Score final : ${ChartsListens.formatScore(total)} pts`
       : "Résultat publié";
-    result = `<p class="comp-reward">${scoreTxt}${ranking}</p>`;
+    const prize = reward > 0
+      ? `<p class="comp-reward">Récompense : +${formatCredits(reward)} CR</p>`
+      : "";
+    result = `<p class="comp-reward">${scoreTxt}${ranking}</p>${prize}`;
   } else if(week && byId.size){
     const rows = ChartsHistory.standings(week, entry.compId, entry.weekStart, byId);
     const mine = rows.find(row => row.userId === activeUserId);
@@ -776,10 +1009,11 @@ async function doneHtml(entry){
   } else {
     result = `<p class="comp-reward">Résultat le ${esc(shortDay(ChartsHistory.resultDate(entry.weekStart)))}</p>`;
   }
-  const weekLbl = `Semaine ${esc(ChartsHistory.weekLabel(entry.weekStart))}`;
-  const meta = ChartsHistory.isOngoing(entry)
-    ? `<p class="comp-meta">${weekLbl}</p><p class="comp-meta"><span class="lock end">Fin dans ${ChartsLock.remainingLabel()}</span></p>`
-    : `<p class="comp-meta">${weekLbl} · ${comp.slots} musiciens</p>`;
+  const details = tab === "done" && finalReady
+    ? `<div class="comp-actions">
+        <button type="button" class="comp-cta ghost" data-reveal="${esc(entry.compId)}|${esc(entry.weekStart)}">Revoir le récap</button>
+      </div>`
+    : "";
   return `<article class="comp has-lineup" role="listitem">
     <div>
       ${meta}
@@ -787,7 +1021,93 @@ async function doneHtml(entry){
       ${result}
     </div>
     ${minisHtml(slotCards(entry.slots))}
+    ${details}
   </article>`;
+}
+async function buildRevealBody(entry){
+  const week = await ChartsListens.loadWeek(entry.weekStart);
+  const alchemy = lineupAlchemy({ slots: entry.slots });
+  const scored = week && byId.size
+    ? ChartsListens.scoreWith(week, entry.slots, byId, alchemy)
+    : null;
+  const rank = entryRank(entry);
+  const total = entryTotal(entry) ?? (scored ? scored.total : null);
+  const players = entryPlayers(entry);
+  const reward = entryReward(entry);
+  const slots = SLOT_KEYS.map(key => {
+    const card = entry.slots && entry.slots[key] ? byId.get(entry.slots[key]) : null;
+    const part = scored && scored.parts ? scored.parts[key] : null;
+    const formTxt = part ? ChartsListens.formatForm(part.form) : "—";
+    const hot = part && part.hot ? `<span class="hot">Hot week</span>` : "";
+    return `<div class="reveal-slot">
+      ${card
+        ? `<div class="comp-mini">${renderCard(card)}</div>`
+        : `<div class="comp-mini empty" aria-hidden="true"></div>`}
+      <div>
+        <p class="role">${SLOT_ROLES[key] || key}</p>
+        <p class="name">${card ? esc(card.name) : "Poste vacant"}</p>
+      </div>
+      <div class="form">${formTxt}${hot}</div>
+    </div>`;
+  }).join("");
+  const bonusBits = [];
+  if(alchemy.genreBonus) bonusBits.push(`Bonus genre +${alchemy.genreBonus} %`);
+  if(alchemy.rhythmPenalty) bonusBits.push("Malus doublon rythme ×0,5");
+  const bonus = bonusBits.length
+    ? `<p class="reveal-bonus">${bonusBits.map(esc).join(" · ")}</p>`
+    : "";
+  const prize = reward > 0
+    ? `<p class="reveal-prize"><img class="coin" src="img/credit-ticket.png?v=1" alt="" width="22" height="14" aria-hidden="true"> +${formatCredits(reward)} CR remportés</p>`
+    : `<p class="reveal-prize" style="color:var(--muted)">Pas de récompense cette semaine</p>`;
+  return `<div class="reveal-hero">
+      <div class="reveal-score">${Number.isFinite(total) ? ChartsListens.formatScore(total) : "—"} <span style="font-size:.45em">pts</span></div>
+      <p class="reveal-rank">${rank > 0 ? `Classement : ${rankLabel(rank, players)}` : "Classement publié"}</p>
+      ${prize}
+    </div>
+    <div class="reveal-slots">${slots}</div>
+    ${bonus}
+    <div class="reveal-actions">
+      <a class="comp-cta" href="${esc(ChartsHistory.rankingUrl(entry.compId, entry.weekStart))}">Voir le classement</a>
+      <button type="button" class="comp-cta ghost" id="revealDone">Continuer</button>
+    </div>`;
+}
+async function openReveal(compId, weekStart){
+  const entry = findHistoryEntry(compId, weekStart);
+  if(!entry) return;
+  const comp = COMPS.find(c => c.id === entry.compId) || COMPS[0];
+  const wasNew = ChartsHistory.markRevealed(activeUserId, entry.compId, entry.weekStart);
+  const veil = $("revealVeil");
+  const panel = $("revealPanel");
+  $("revealTitle").textContent = comp.title;
+  $("revealMeta").textContent = `Semaine ${ChartsHistory.weekLabel(entry.weekStart)}`;
+  $("revealBody").innerHTML = `<p class="comp-meta">Chargement…</p>`;
+  veil.hidden = false;
+  panel.hidden = false;
+  requestAnimationFrame(() => {
+    veil.classList.add("open");
+    panel.classList.add("open");
+  });
+  document.body.style.overflow = "hidden";
+  $("revealBody").innerHTML = await buildRevealBody(entry);
+  $("revealBody").querySelectorAll(".comp-mini .art img").forEach(imgFallback);
+  scaleMiniCards();
+  const done = $("revealDone");
+  if(done) done.onclick = () => closeReveal();
+  syncArenaBadges();
+  if(wasNew && tab === "done") renderHistory();
+}
+function closeReveal(){
+  const veil = $("revealVeil");
+  const panel = $("revealPanel");
+  veil.classList.remove("open");
+  panel.classList.remove("open");
+  document.body.style.overflow = "";
+  const hide = () => {
+    veil.hidden = true;
+    panel.hidden = true;
+  };
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) hide();
+  else setTimeout(hide, 280);
 }
 async function renderHistory(){
   const shown = tab;
@@ -795,6 +1115,7 @@ async function renderHistory(){
   const entries = shown === "live"
     ? ChartsHistory.ongoing(activeUserId)
     : ChartsHistory.finished(activeUserId);
+  syncArenaBadges();
   if(!entries.length){
     const tip = shown === "live"
       ? "Aucune compétition en cours. Valide un line-up dans « Compétitions futures » avant le lundi 00:00."
@@ -911,6 +1232,7 @@ function metaHtml(comp){
 
 function render(){
   ChartsHistory.rollover(activeUserId);
+  syncArenaBadges();
   if(tab === "live" || tab === "done"){
     renderHistory();
     return;
@@ -980,6 +1302,18 @@ document.querySelector(".tabs").addEventListener("click", ev => {
   selectTab(btn.dataset.tab);
   render();
 });
+$("compList").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-reveal]");
+  if(!btn) return;
+  const [compId, weekStart] = String(btn.dataset.reveal || "").split("|");
+  if(compId && weekStart) openReveal(compId, weekStart);
+});
+$("revealClose").addEventListener("click", closeReveal);
+$("revealVeil").addEventListener("click", closeReveal);
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Escape" && !$("revealPanel").hidden) closeReveal();
+});
+document.addEventListener("charts:fantasy-reveal", () => syncArenaBadges());
 
 function setMenuOpen(open){
   if(window.ChartsDrawer) ChartsDrawer.setOpen(open);
@@ -1006,9 +1340,13 @@ async function boot(){
   } catch (err) {
     console.warn("[Charts] Arena boot :", err && err.message || err);
   }
+  syncArenaBadges();
   render();
 }
-document.addEventListener("charts:fantasy", () => { render(); });
+document.addEventListener("charts:fantasy", () => {
+  syncArenaBadges();
+  render();
+});
 window.addEventListener("resize", scaleMiniCards);
 boot();
 setInterval(() => {
@@ -1018,7 +1356,7 @@ setInterval(() => {
 }, 30000);
 document.addEventListener("charts:credits-changed", () => refreshCredits());
 </script>
-<script src="js/mobile-ui.js?v=23"></script>
+<script src="js/mobile-ui.js?v=24"></script>
 <script src="js/pwa-install.js?v=3"></script>
 </body>
 </html>

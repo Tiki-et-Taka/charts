@@ -255,7 +255,7 @@
   .card-classeur .card-art { background-image: url("img/lobby/classeur.jpg?v=5"); }
   .card-marche { grid-column: 2; grid-row: 2; }
   .card-marche .card-art { background-image: url("img/lobby/marche.jpg?v=5"); }
-  .card-fantasy { grid-column: 3; grid-row: 2; }
+  .card-fantasy { position: relative; grid-column: 3; grid-row: 2; }
   .card-fantasy .card-art { background-image: url("img/lobby/fantasy.jpg?v=5"); }
   .card-tag {
     position: absolute; top: 8px; left: 10px; z-index: 1;
@@ -478,7 +478,8 @@
   }
   .nav-badge[hidden] { display: none; }
   .card-booster .nav-badge,
-  .card-classeur .nav-badge {
+  .card-classeur .nav-badge,
+  .card-fantasy .nav-badge {
     top: 12px; right: 12px; z-index: 4;
     min-width: 22px; height: 22px; line-height: 22px;
     font-size: 12px;
@@ -530,7 +531,7 @@
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
     <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
-    <a href="fantasy.html?v=25">Arena</a>
+    <a href="fantasy.html?v=26" id="arenaNavLink">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
   <div class="top-actions">
     <div id="notifMount"></div>
@@ -572,7 +573,8 @@
         <p class="card-sub">Achète, vends &amp; échange tes cartes</p>
       </div>
     </a>
-    <a class="card card-fantasy" href="fantasy.html?v=25">
+    <a class="card card-fantasy" href="fantasy.html?v=26" id="arenaTileLink">
+      <span class="nav-badge" id="arenaTileBadge" hidden>0</span>
       <div class="card-art" role="img" aria-label=""></div>
       <div class="card-body">
         <h2 class="card-title">Arena</h2>
@@ -618,13 +620,14 @@
 
 <script src="js/profile-avatar.js?v=3"></script>
 <script src="js/profile-drawer.js?v=1"></script>
-<script src="js/notifications.js?v=3"></script>
+<script src="js/notifications.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=7"></script>
+<script src="js/charts-state.js?v=8"></script>
 <script src="js/credits-shop.js?v=7"></script>
+<script src="js/fantasy-history.js?v=8"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const ACTIVE_USER_KEY = "charts.s1.activeUser";
@@ -781,20 +784,37 @@ document.addEventListener("charts:credits-changed", () => {
   refreshCredits();
   refreshPacks();
 });
+function syncArenaLinks(){
+  const me = ChartsAccounts.session();
+  const n = (window.ChartsHistory && me) ? ChartsHistory.unseenCount(me) : 0;
+  const href = n > 0 ? "fantasy.html?v=26#terminees" : "fantasy.html?v=26";
+  const nav = document.getElementById("arenaNavLink");
+  const tile = document.getElementById("arenaTileLink");
+  if(nav) nav.setAttribute("href", href);
+  if(tile) tile.setAttribute("href", href);
+  if(ChartsHistory.refreshArenaBadges) ChartsHistory.refreshArenaBadges(me);
+  else if(window.ChartsMobile && ChartsMobile.syncBadges) ChartsMobile.syncBadges();
+}
 document.addEventListener("charts:state", () => {
   refreshCredits();
   refreshPacks();
   maybeWelcome();
+  syncArenaLinks();
 });
+document.addEventListener("charts:fantasy", syncArenaLinks);
+document.addEventListener("charts:fantasy-reveal", syncArenaLinks);
 if(window.ChartsState){
   ChartsState.ready().then(() => {
     refreshCredits();
     refreshPacks();
     maybeWelcome();
+    syncArenaLinks();
   }).catch(() => {});
+} else {
+  syncArenaLinks();
 }
 </script>
-<script src="js/mobile-ui.js?v=23"></script>
+<script src="js/mobile-ui.js?v=24"></script>
 <script src="js/pwa-install.js?v=3"></script>
 </body>
 </html>

@@ -7,6 +7,67 @@
 
   function lineupKey(userId) { return `charts.s1.${userId}.lineup`; }
   function historyKey(userId) { return `charts.s1.${userId}.fantasyHistory`; }
+  function revealedKey(userId) { return `charts.s1.${userId}.fantasyRevealed`; }
+
+  function revealId(compId, weekStart) {
+    return `${compId || COMP_ID}|${weekStart}`;
+  }
+
+  function revealedSet(userId) {
+    const raw = read(revealedKey(userId), []);
+    return new Set(Array.isArray(raw) ? raw : []);
+  }
+
+  function isRevealed(userId, compId, weekStart) {
+    if (!userId || !weekStart) return true;
+    return revealedSet(userId).has(revealId(compId, weekStart));
+  }
+
+  function markRevealed(userId, compId, weekStart) {
+    if (!userId || !weekStart) return false;
+    const id = revealId(compId, weekStart);
+    const set = revealedSet(userId);
+    if (set.has(id)) return false;
+    set.add(id);
+    localStorage.setItem(revealedKey(userId), JSON.stringify([...set]));
+    document.dispatchEvent(new CustomEvent("charts:fantasy-reveal"));
+    return true;
+  }
+
+  function hasFinalResult(entry) {
+    if (!entry) return false;
+    if (Number.isFinite(Number(entry.rank)) && Number(entry.rank) > 0) return true;
+    if (entry.finalized) return true;
+    return !!boardFor(entry.compId || COMP_ID, entry.weekStart);
+  }
+
+  function unseen(userId, now = new Date()) {
+    return finished(userId, now).filter(entry =>
+      hasFinalResult(entry) && !isRevealed(userId, entry.compId, entry.weekStart)
+    );
+  }
+
+  function unseenCount(userId, now = new Date()) {
+    return unseen(userId, now).length;
+  }
+
+  function setBadge(el, n) {
+    if (!el) return;
+    n = Math.max(0, Number(n) || 0);
+    el.textContent = String(n);
+    if (n < 1) el.setAttribute("hidden", "");
+    else el.removeAttribute("hidden");
+  }
+
+  function refreshArenaBadges(userId) {
+    const n = userId ? unseenCount(userId) : 0;
+    setBadge(document.getElementById("arenaNavBadge"), n);
+    setBadge(document.getElementById("arenaTileBadge"), n);
+    setBadge(document.getElementById("doneTabBadge"), n);
+    const bar = document.getElementById("mobileTabBar");
+    if (bar) setBadge(bar.querySelector('[data-tab-badge="arena"]'), n);
+    return n;
+  }
 
   function isoDate(d) {
     const pad = n => String(n).padStart(2, "0");
@@ -224,6 +285,7 @@
   window.ChartsHistory = {
     COMP_ID, list, ongoing, finished, lastFinished, isOngoing, isFinished, activeUses, rollover,
     participants, standings, boardFor, resultPhase, rankingUrl,
-    nextWeekStart, clockMonday, weekEnd, resultDate, weekLabel
+    nextWeekStart, clockMonday, weekEnd, resultDate, weekLabel,
+    hasFinalResult, isRevealed, markRevealed, unseen, unseenCount, refreshArenaBadges
   };
 })();

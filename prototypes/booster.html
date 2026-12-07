@@ -1742,7 +1742,7 @@
     <button type="button" data-view="booster" id="navBooster" class="on" role="tab">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></button>
     <a href="classeur.html?v=10" id="navAlbum">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <button type="button" data-view="market" id="navMarket" role="tab">Marché</button>
-    <a href="fantasy.html?v=23">Arena</a>
+    <a href="fantasy.html?v=26" id="arenaNavLink">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
   <div class="top-actions wallet" aria-label="Compte">
     <div class="notif-wrap" id="notifWrap">
@@ -1973,11 +1973,11 @@
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=7"></script>
+<script src="js/charts-state.js?v=8"></script>
 <script src="js/hall-of-fame.js?v=1"></script>
 <script src="js/credits-shop.js?v=7"></script>
 <script src="js/fantasy-lock.js?v=3"></script>
-<script src="js/fantasy-history.js?v=6"></script>
+<script src="js/fantasy-history.js?v=8"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const CW = 260, CH = 364;
@@ -6415,7 +6415,7 @@ document.addEventListener("charts:state", () => {
   if(phase === "empty" && loadWallet().packs > 0) armNextPack();
 });
 </script>
-<script src="js/mobile-ui.js?v=23"></script>
+<script src="js/mobile-ui.js?v=24"></script>
 <script src="js/pwa-install.js?v=3"></script>
 </body>
 </html>
