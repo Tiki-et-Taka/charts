@@ -233,6 +233,11 @@
   }
   .hof-section[hidden] { display: none; }
   .avatar-pick.static { cursor: default; }
+  .avatar-pick[hidden],
+  #avatarOwnPick[hidden],
+  #avatarPublicPick[hidden] {
+    display: none !important;
+  }
   .hof-slot {
     appearance: none;
     border: 1px dashed var(--line-hi);
