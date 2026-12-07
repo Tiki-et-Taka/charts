@@ -23,15 +23,49 @@
     return revealedSet(userId).has(revealId(compId, weekStart));
   }
 
-  function markRevealed(userId, compId, weekStart) {
+  function writeRevealed(userId, set) {
+    localStorage.setItem(revealedKey(userId), JSON.stringify([...set]));
+  }
+
+  function markRevealed(userId, compId, weekStart, opts) {
     if (!userId || !weekStart) return false;
     const id = revealId(compId, weekStart);
     const set = revealedSet(userId);
-    if (set.has(id)) return false;
-    set.add(id);
-    localStorage.setItem(revealedKey(userId), JSON.stringify([...set]));
-    document.dispatchEvent(new CustomEvent("charts:fantasy-reveal"));
-    return true;
+    const already = set.has(id);
+    if (!already) {
+      set.add(id);
+      writeRevealed(userId, set);
+      document.dispatchEvent(new CustomEvent("charts:fantasy-reveal"));
+    }
+    if (!(opts && opts.localOnly) && window.ChartsState && ChartsState.markFantasyRevealed) {
+      ChartsState.markFantasyRevealed(compId, weekStart).catch(() => {});
+    }
+    return !already;
+  }
+
+  /* Fusion serveur → local (union). Les ids locaux absents du serveur
+     sont renvoyés pour un push one-shot (migration multi-appareils). */
+  function applyRevealedFromServer(userId, history) {
+    if (!userId) return [];
+    const set = revealedSet(userId);
+    const serverIds = new Set();
+    let dirty = false;
+    for (const entry of history || []) {
+      if (!entry || !entry.weekStart) continue;
+      const id = revealId(entry.compId, entry.weekStart);
+      if (entry.revealed) {
+        serverIds.add(id);
+        if (!set.has(id)) {
+          set.add(id);
+          dirty = true;
+        }
+      }
+    }
+    if (dirty) {
+      writeRevealed(userId, set);
+      document.dispatchEvent(new CustomEvent("charts:fantasy-reveal"));
+    }
+    return [...set].filter(id => !serverIds.has(id));
   }
 
   function hasFinalResult(entry) {
@@ -286,6 +320,7 @@
     COMP_ID, list, ongoing, finished, lastFinished, isOngoing, isFinished, activeUses, rollover,
     participants, standings, boardFor, resultPhase, rankingUrl,
     nextWeekStart, clockMonday, weekEnd, resultDate, weekLabel,
-    hasFinalResult, isRevealed, markRevealed, unseen, unseenCount, refreshArenaBadges
+    hasFinalResult, isRevealed, markRevealed, applyRevealedFromServer,
+    unseen, unseenCount, refreshArenaBadges
   };
 })();

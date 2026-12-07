@@ -200,6 +200,8 @@
 
   const BOARDS_KEY = "charts.s1.fantasyBoards";
 
+  let revealPush = Promise.resolve();
+
   function applyFantasy(fantasy) {
     const me = uid();
     if (!me || !fantasy || !fantasy.lineup) return;
@@ -226,6 +228,20 @@
         at: Date.now()
       }));
     }
+    const pending = window.ChartsHistory && ChartsHistory.applyRevealedFromServer
+      ? ChartsHistory.applyRevealedFromServer(me, fantasy.history || [])
+      : [];
+    if (pending.length) {
+      revealPush = revealPush.then(async () => {
+        for (const id of pending) {
+          const parts = String(id).split("|");
+          if (parts.length < 2) continue;
+          try {
+            await markFantasyRevealed(parts[0], parts[1], { silent: true });
+          } catch (_) {}
+        }
+      }).catch(() => {});
+    }
     const ids = [];
     for (const board of Object.values(fantasy.boards || {})) {
       for (const row of board || []) {
@@ -238,6 +254,19 @@
       }).catch(() => {});
     }
     document.dispatchEvent(new CustomEvent("charts:fantasy"));
+  }
+
+  function markFantasyRevealed(compId, weekStart, opts) {
+    if (!compId || !weekStart) return Promise.resolve(null);
+    const silent = !!(opts && opts.silent);
+    return call("mark_fantasy_revealed", {
+      p_comp: compId,
+      p_week: weekStart
+    }, data => data.state).catch(err => {
+      if (!silent) console.warn("[Charts] reveal Arena :", err && err.message || err);
+      if (!silent) syncFantasy().catch(() => {});
+      throw err;
+    });
   }
 
   function syncFantasy() {
@@ -321,7 +350,7 @@
 
   window.ChartsState = {
     ready, sync, syncMarket, marketAct, markNotificationsRead,
-    syncFantasy, fantasyAct, standings,
+    syncFantasy, fantasyAct, standings, markFantasyRevealed,
     openBooster, buyPacks, destroyCopy, setFavorite, saveHall, markSeen, loadPlayer,
     marketOpen: true
   };
