@@ -657,7 +657,6 @@ function render(){
   const composing = isComposing(h);
   const showcase = isShowcase(h);
   const complete = ChartsHall.isComplete(h);
-  if(h.published && !editing) editing = false;
   $("pageTitle").textContent = window.ChartsAccounts ? ChartsAccounts.name(activeUserId) : "Profil";
   const filled = h.slots.filter(Boolean).length;
   if(showcase){
