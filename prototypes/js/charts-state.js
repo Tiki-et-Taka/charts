@@ -127,8 +127,15 @@
   }
 
   function explain(error) {
-    const code = error && (ERRORS[error.message] ? error.message : "");
-    if (code) return ERRORS[code];
+    const raw = [
+      error && error.message,
+      error && error.code,
+      error && error.details,
+      error && error.hint
+    ].filter(Boolean).join(" ");
+    for (const key of Object.keys(ERRORS)) {
+      if (raw === key || raw.includes(key)) return ERRORS[key];
+    }
     console.warn("[Charts] serveur :", error);
     return "Serveur injoignable pour le moment, réessaie.";
   }
@@ -395,7 +402,16 @@
   }
 
   function saveHall(size, slots) {
-    return settle(call("save_hall_of_fame", { p_size: size || 0, p_slots: slots || [] }));
+    const clean = Array.isArray(slots)
+      ? slots.map(id => (id ? String(id) : ""))
+      : [];
+    return call("save_hall_of_fame", {
+      p_size: Math.max(0, Number(size) || 0),
+      p_slots: clean
+    }).catch(err => {
+      sync().catch(() => {});
+      throw err;
+    });
   }
 
   function markSeen(cardIds) {

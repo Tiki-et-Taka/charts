@@ -140,6 +140,7 @@
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     margin-bottom: 18px;
   }
+  .size-row[hidden] { display: none; }
   .size-row span {
     font-family: var(--font-mono);
     font-size: 10px;
@@ -160,6 +161,52 @@
   .size-chip.on {
     background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
   }
+  .hof-cta {
+    appearance: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    border: 0;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .hof-cta:hover { filter: brightness(1.06); }
+  .hof-cta[hidden] { display: none; }
+  .hof-empty {
+    border: 1px dashed var(--line);
+    padding: 28px 16px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .hof-empty p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .hof-tools {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin: 0 0 18px;
+  }
+  .hof-tools[hidden] { display: none; }
+  .hof-ghost {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .hof-ghost:hover { border-color: var(--line-hi); }
+  .hof-ghost.danger { color: var(--danger); }
   .hof-slots {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -323,9 +370,17 @@
   </div>
 
   <h2 class="section-title">Hall of Fame</h2>
-  <p class="section-lead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
-  <div class="size-row" id="sizeRow">
+  <p class="section-lead" id="hofLead">Compose le groupe de tes rêves avec n’importe quelles cartes de ton classeur. Si l’une d’elles est vendue ou défaussée, le Hall of Fame est effacé.</p>
+  <button type="button" class="hof-cta" id="hofCreate">Crée ton Hall of Fame</button>
+  <div class="hof-empty" id="hofEmpty" hidden>
+    <p>Choisis combien de membres tu veux dans ton groupe (1 à 8).</p>
+  </div>
+  <div class="size-row" id="sizeRow" hidden>
     <span>Membres</span>
+  </div>
+  <div class="hof-tools" id="hofTools" hidden>
+    <button type="button" class="hof-ghost" id="hofResize">Changer la taille</button>
+    <button type="button" class="hof-ghost danger" id="hofClear">Effacer le Hall of Fame</button>
   </div>
   <div class="hof-slots" id="hofSlots"></div>
   <button type="button" class="logout" id="logoutBtn">Déconnexion</button>
@@ -375,9 +430,9 @@
 <script src="js/charts-config.js?v=1"></script>
 <script src="js/charts-api.js?v=2"></script>
 <script src="js/accounts.js?v=7"></script>
-<script src="js/charts-state.js?v=10"></script>
+<script src="js/charts-state.js?v=11"></script>
 <script src="js/fantasy-history.js?v=10"></script>
-<script src="js/hall-of-fame.js?v=1"></script>
+<script src="js/hall-of-fame.js?v=2"></script>
 <script>
 if(window.ChartsAuthBlocked) throw new Error("auth");
 const $ = id => document.getElementById(id);
@@ -395,11 +450,12 @@ const FAMILY_FROM_CATALOG = { hiphop:"hip-hop", electro:"électro", rnb:"R&B" };
 const TIERS = {
   commune:"Commune", argent:"Argent", or:"Or", platine:"Platine", diamant:"Diamant"
 };
-const EXEC = { commune:"A", argent:"B", or:"A", platine:"B", diamant:"B" };
+const EXEC = { commune:"A", argent:"A", or:"B", platine:"B", diamant:"B" };
 let catalog = [];
 let byId = new Map();
 let openSlot = -1;
 let pickQ = "";
+let pickingSize = false;
 const activeUserId = window.ChartsAccounts ? ChartsAccounts.session() : "";
 
 function esc(s){
@@ -464,7 +520,7 @@ async function persist(next){
     try {
       await ChartsState.saveHall(next.size, next.slots);
     } catch (err) {
-      alert(err.message);
+      alert(err.message || "Impossible d’enregistrer le Hall of Fame.");
       ChartsHall.reconcile(activeUserId);
     }
   }
@@ -482,7 +538,7 @@ function renderSlots(){
   const h = hall();
   const box = $("hofSlots");
   if(!h.size){
-    box.innerHTML = `<p class="section-lead">Choisis d’abord le nombre de membres.</p>`;
+    box.innerHTML = "";
     return;
   }
   box.innerHTML = h.slots.map((id, i) => {
@@ -503,11 +559,18 @@ function renderSlots(){
 }
 function render(){
   const h = hall();
+  const hasHall = h.size > 0;
+  const showSize = hasHall || pickingSize;
   $("pageTitle").textContent = window.ChartsAccounts ? ChartsAccounts.name(activeUserId) : "Profil";
   const filled = h.slots.filter(Boolean).length;
-  $("pageMeta").textContent = h.size
+  $("pageMeta").textContent = hasHall
     ? `Hall of Fame · ${filled} / ${h.size}`
-    : "Hall of Fame";
+    : "Ton profil";
+  $("hofLead").hidden = false;
+  $("hofCreate").hidden = hasHall || pickingSize;
+  $("hofEmpty").hidden = !pickingSize || hasHall;
+  $("sizeRow").hidden = !showSize;
+  $("hofTools").hidden = !hasHall;
   renderSize();
   renderSlots();
   refreshCredits();
@@ -557,19 +620,37 @@ function openPick(i){
   renderPick();
 }
 async function setSize(n){
+  const size = Math.max(1, Math.min(ChartsHall.MAX, Number(n) || 0));
+  if(!size) return;
   const h = hall();
   const slots = (h.slots || []).slice();
-  while(slots.length < n) slots.push("");
-  await persist({ size: n, slots: slots.slice(0, n) });
+  while(slots.length < size) slots.push("");
+  pickingSize = false;
+  await persist({ size, slots: slots.slice(0, size) });
 }
 async function setSlot(i, cardId){
   const h = hall();
+  if(!h.size) return;
   const slots = h.slots.slice();
   slots[i] = cardId || "";
   closePick();
   await persist({ size: h.size, slots });
 }
+async function clearHall(){
+  if(!confirm("Effacer ton Hall of Fame ?")) return;
+  pickingSize = false;
+  await persist({ size: 0, slots: [] });
+}
 
+$("hofCreate").addEventListener("click", () => {
+  pickingSize = true;
+  render();
+});
+$("hofResize").addEventListener("click", () => {
+  pickingSize = true;
+  render();
+});
+$("hofClear").addEventListener("click", () => { clearHall(); });
 $("sizeRow").addEventListener("click", ev => {
   const btn = ev.target.closest("[data-size]");
   if(btn) setSize(Number(btn.dataset.size));
@@ -596,6 +677,9 @@ $("pickVeil").addEventListener("click", closePick);
 function setMenuOpen(open){
   if(window.ChartsDrawer) ChartsDrawer.setOpen(open);
 }
+$("logoutBtn").addEventListener("click", () => {
+  if(window.ChartsAccounts) ChartsAccounts.logout();
+});
 $("drawerLogout").addEventListener("click", () => {
   if(window.ChartsAccounts) ChartsAccounts.logout();
 });
