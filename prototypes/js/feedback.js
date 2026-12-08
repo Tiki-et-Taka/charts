@@ -20,6 +20,7 @@
     const style = document.createElement("style");
     style.id = "chartsFeedbackCss";
     style.textContent = [
+      ".fb-foot{margin-left:auto;display:flex;align-items:center;pointer-events:auto;}",
       ".fb-veil{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);}",
       ".fb-veil[hidden],.fb-panel[hidden]{display:none!important;}",
       ".fb-panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;",
@@ -68,8 +69,8 @@
   }
 
   function mount() {
-    const links = document.querySelector("footer.site-foot .legal-links, footer.foot .legal-links");
-    if (!links || links.querySelector("[data-feedback-open]")) return;
+    const foot = document.querySelector("footer.site-foot, footer.foot");
+    if (!foot || foot.querySelector("[data-feedback-open]")) return;
 
     ensureStyles();
 
@@ -77,7 +78,13 @@
     btn.type = "button";
     btn.setAttribute("data-feedback-open", "");
     btn.textContent = "Bug / idée";
-    links.appendChild(btn);
+    let slot = foot.querySelector(".fb-foot");
+    if (!slot) {
+      slot = document.createElement("div");
+      slot.className = "fb-foot";
+      foot.appendChild(slot);
+    }
+    slot.appendChild(btn);
 
     const veil = document.createElement("div");
     veil.className = "fb-veil";
