@@ -80,7 +80,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.setAttribute("data-feedback-open", "");
-    btn.textContent = "Bug / idée";
+    btn.textContent = "Bug / suggestion";
     return btn;
   }
 

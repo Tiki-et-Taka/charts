@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charts — Admin planches</title>
+<link rel="icon" type="image/png" href="img/favicon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --panel: #141414;
+    --ink: #f2f0eb;
+    --muted: #8a8680;
+    --line: #2a2a2a;
+    --accent: #e68a1e;
+    --ok: #7a9a62;
+    --danger: #c44b3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Oswald, sans-serif;
+    min-height: 100%;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+    padding: 14px 18px;
+    background: rgba(13,13,13,.96);
+    border-bottom: 1px solid var(--line);
+  }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .tag {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .grow { flex: 1 1 auto; }
+  input[type="search"] {
+    width: min(320px, 100%);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111;
+    font-weight: 600;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { color: var(--muted); }
+  #status {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  #status.err { color: var(--danger); }
+  #status.ok { color: var(--ok); }
+  .gate, .board { padding: 18px; }
+  .gate {
+    max-width: 420px;
+    margin: 48px auto;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 22px;
+  }
+  .gate h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+  .gate p { margin: 0 0 16px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.5; }
+  .gate label { display: block; margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .gate input {
+    width: 100%;
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    background: #101010;
+    color: var(--ink);
+    font: inherit;
+    padding: 10px 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .cell {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .cell.dirty { border-color: var(--accent); }
+  .thumb {
+    aspect-ratio: 3 / 4;
+    background: #0a0a0a;
+    overflow: hidden;
+  }
+  .thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .meta { padding: 10px; display: grid; gap: 6px; }
+  .name {
+    font-size: 14px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .sub {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .meta .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .meta button { flex: 1 1 auto; padding: 7px 8px; }
+  .pager {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 8px 0 24px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .veil {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(0,0,0,.62);
+  }
+  .veil[hidden], .picker[hidden] { display: none !important; }
+  .picker {
+    position: fixed; inset: 12px; z-index: 41;
+    background: #121212;
+    border: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .picker-head {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .picker-head h2 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .picker-body {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 14px;
+  }
+  .picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+  .plate {
+    border: 2px solid transparent;
+    background: #0a0a0a;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .plate.on { border-color: var(--accent); }
+  .plate img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+  }
+  .plate span {
+    display: block;
+    padding: 6px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 9px;
+    color: var(--muted);
+    line-height: 1.35;
+    word-break: break-all;
+  }
+  .picker-foot {
+    display: flex; justify-content: flex-end; gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Admin planches</h1>
+    <div class="tag">Série 1 · hors jeu</div>
+  </div>
+  <div class="grow"></div>
+  <input type="search" id="q" placeholder="Chercher un artiste…" hidden>
+  <span id="status" role="status"></span>
+  <button type="button" class="ghost" id="logoutBtn" hidden>Déconnexion</button>
+</header>
+
+<section class="gate" id="gate">
+  <h2>Connexion staff</h2>
+  <p>Connecte-toi avec le compte autorisé pour modifier les planches de la Série 1.</p>
+  <form id="loginForm">
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Mot de passe</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="primary">Entrer</button>
+  </form>
+</section>
+
+<main class="board" id="board" hidden>
+  <div class="grid" id="grid"></div>
+  <div class="pager" id="pager"></div>
+</main>
+
+<div class="veil" id="veil" hidden></div>
+<aside class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="picker-head">
+    <h2 id="pickerTitle">Choisir une planche</h2>
+    <div class="grow"></div>
+    <input type="search" id="plateQ" placeholder="Filtrer les planches…">
+    <button type="button" class="ghost" id="pickerClose">Fermer</button>
+  </div>
+  <div class="picker-body">
+    <div class="picker-grid" id="plateGrid"></div>
+  </div>
+  <div class="picker-foot">
+    <button type="button" class="ghost" id="pickerCancel">Annuler</button>
+    <button type="button" class="primary" id="pickerSave" disabled>Enregistrer</button>
+  </div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="js/charts-config.js?v=1"></script>
+<script src="js/charts-api.js?v=2"></script>
+<script>
+const EXEC = { commune: "A", argent: "B", or: "A", platine: "B", diamant: "B" };
+const PAGE = 48;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+}[c]));
+
+let cards = [];
+let plates = [];
+let plateById = new Map();
+let filterQ = "";
+let page = 1;
+let activeCardId = "";
+let draftPlateId = "";
+let saving = false;
+
+function setStatus(msg, kind) {
+  const el = $("status");
+  el.textContent = msg || "";
+  el.className = kind || "";
+}
+
+function foldRare(r) {
+  const t = String(r || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  if (t === "legendaire" || t === "epique" || t === "platine") return "platine";
+  if (t === "mythique" || t === "diamant") return "diamant";
+  if (t === "rare" || t === "or") return "or";
+  if (t === "peu commune" || t === "peucommune" || t === "argent") return "argent";
+  if (t === "commune") return "commune";
+  return t;
+}
+
+function plateJob(plate, rarity) {
+  const exec = EXEC[foldRare(rarity)] || "A";
+  return `${plate.style}_${exec}_${plate.instrument}_${plate.pose}_${plate.costume}_${plate.venue}_${plate.sil}`;
+}
+
+function artUrl(plate, rarity) {
+  return `../out/illustrations/webp/${plateJob(plate, rarity)}.webp?v=11`;
+}
+
+function explain(err) {
+  const code = String((err && (err.message || err.code)) || "");
+  if (code.includes("acces_refuse")) return "Compte non autorisé pour cet outil.";
+  if (code.includes("planche_inconnue")) return "Planche introuvable.";
+  if (code.includes("carte_inconnue")) return "Carte introuvable.";
+  if (code.includes("Invalid login")) return "E-mail ou mot de passe incorrect.";
+  return err && err.message || "Erreur serveur.";
+}
+
+function filteredCards() {
+  const q = filterQ.trim().toLowerCase();
+  if (!q) return cards.slice();
+  return cards.filter(c => String(c.artist || "").toLowerCase().includes(q));
+}
+
+function renderPager(total) {
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  if (page > pages) page = pages;
+  $("pager").innerHTML = total
+    ? `<button type="button" id="prevPage" ${page <= 1 ? "disabled" : ""}>Précédent</button>
+       <span>${page} / ${pages} · ${total} artistes</span>
+       <button type="button" id="nextPage" ${page >= pages ? "disabled" : ""}>Suivant</button>`
+    : "";
+  const prev = $("prevPage");
+  const next = $("nextPage");
+  if (prev) prev.onclick = () => { page -= 1; renderBoard(); };
+  if (next) next.onclick = () => { page += 1; renderBoard(); };
+}
+
+function renderBoard() {
+  const list = filteredCards();
+  renderPager(list.length);
+  const slice = list.slice((page - 1) * PAGE, page * PAGE);
+  $("grid").innerHTML = slice.map(c => {
+    const plate = plateById.get(c.plate_id);
+    const img = plate
+      ? `<img src="${esc(artUrl(plate, c.rarity))}" alt="" loading="lazy">`
+      : `<div class="sub" style="padding:12px">Planche manquante</div>`;
+    return `<article class="cell" data-card="${esc(c.id)}">
+      <div class="thumb">${img}</div>
+      <div class="meta">
+        <div class="name">${esc(c.artist)}</div>
+        <div class="sub">#${esc(c.rank)} · ${esc(foldRare(c.rarity))}</div>
+        <div class="row">
+          <button type="button" data-change="${esc(c.id)}">Changer</button>
+        </div>
+      </div>
+    </article>`;
+  }).join("") || `<p class="tag">Aucun artiste pour cette recherche.</p>`;
+}
+
+function openPicker(cardId) {
+  const card = cards.find(c => c.id === cardId);
+  if (!card) return;
+  activeCardId = cardId;
+  draftPlateId = card.plate_id;
+  $("pickerTitle").textContent = card.artist;
+  $("plateQ").value = "";
+  $("veil").hidden = false;
+  $("picker").hidden = false;
+  $("pickerSave").disabled = true;
+  renderPlates();
+}
+
+function closePicker() {
+  activeCardId = "";
+  draftPlateId = "";
+  $("veil").hidden = true;
+  $("picker").hidden = true;
+}
+
+function renderPlates() {
+  const card = cards.find(c => c.id === activeCardId);
+  if (!card) return;
+  const q = ($("plateQ").value || "").trim().toLowerCase();
+  const list = plates.filter(p => {
+    if (!q) return true;
+    const hay = `${p.id} ${p.style} ${p.instrument} ${p.costume} ${p.venue} ${p.sil}`.toLowerCase();
+    return hay.includes(q);
+  });
+  $("plateGrid").innerHTML = list.map(p => {
+    const on = p.id === draftPlateId ? " on" : "";
+    return `<button type="button" class="plate${on}" data-plate="${esc(p.id)}">
+      <img src="${esc(artUrl(p, card.rarity))}" alt="" loading="lazy">
+      <span>${esc(p.style)} · ${esc(p.instrument)} · ${esc(p.pose)} · ${esc(p.sil)}</span>
+    </button>`;
+  }).join("") || `<p class="tag">Aucune planche.</p>`;
+  $("pickerSave").disabled = !draftPlateId || draftPlateId === card.plate_id || saving;
+}
+
+async function savePlate() {
+  const card = cards.find(c => c.id === activeCardId);
+  if (!card || !draftPlateId || draftPlateId === card.plate_id || saving) return;
+  saving = true;
+  $("pickerSave").disabled = true;
+  setStatus("Enregistrement…");
+  try {
+    const { data, error } = await ChartsApi.db().rpc("admin_set_card_plate", {
+      p_card_id: card.id,
+      p_plate_id: draftPlateId
+    });
+    if (error) throw error;
+    if (!data || data.ok !== true) throw new Error("envoi_refuse");
+    card.plate_id = draftPlateId;
+    setStatus("Planche enregistrée — effective après rechargement du jeu.", "ok");
+    closePicker();
+    renderBoard();
+  } catch (err) {
+    setStatus(explain(err), "err");
+    $("pickerSave").disabled = false;
+  } finally {
+    saving = false;
+  }
+}
+
+async function loadBoard() {
+  setStatus("Chargement…");
+  const { data, error } = await ChartsApi.db().rpc("admin_plate_board");
+  if (error) throw error;
+  cards = (data && data.cards) || [];
+  plates = (data && data.plates) || [];
+  plateById = new Map(plates.map(p => [p.id, p]));
+  $("gate").hidden = true;
+  $("board").hidden = false;
+  $("q").hidden = false;
+  $("logoutBtn").hidden = false;
+  setStatus(`${cards.length} artistes · ${plates.length} planches`);
+  renderBoard();
+}
+
+async function bootSession() {
+  const { data } = await ChartsApi.db().auth.getSession();
+  if (!data || !data.session) return false;
+  const { data: staff, error } = await ChartsApi.db().rpc("is_staff");
+  if (error) throw error;
+  if (!staff) {
+    await ChartsApi.db().auth.signOut();
+    setStatus("Compte non autorisé.", "err");
+    return false;
+  }
+  await loadBoard();
+  return true;
+}
+
+$("loginForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  setStatus("Connexion…");
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  try {
+    const { error } = await ChartsApi.db().auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    const ok = await bootSession();
+    if (!ok) setStatus("Compte non autorisé pour cet outil.", "err");
+  } catch (err) {
+    setStatus(explain(err), "err");
+  }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await ChartsApi.db().auth.signOut();
+  location.reload();
+});
+
+$("q").addEventListener("input", () => {
+  filterQ = $("q").value || "";
+  page = 1;
+  renderBoard();
+});
+
+$("grid").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-change]");
+  if (!btn) return;
+  openPicker(btn.dataset.change);
+});
+
+$("plateGrid").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-plate]");
+  if (!btn) return;
+  draftPlateId = btn.dataset.plate;
+  renderPlates();
+});
+
+$("plateQ").addEventListener("input", renderPlates);
+$("pickerClose").addEventListener("click", closePicker);
+$("pickerCancel").addEventListener("click", closePicker);
+$("veil").addEventListener("click", closePicker);
+$("pickerSave").addEventListener("click", savePlate);
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && !$("picker").hidden) closePicker();
+});
+
+bootSession().catch(err => setStatus(explain(err), "err"));
+</script>
+</body>
+</html>

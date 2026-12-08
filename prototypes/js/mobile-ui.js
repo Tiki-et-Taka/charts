@@ -117,7 +117,7 @@
 
   function injectBar() {
     if (document.getElementById("mobileTabBar")) return;
-    if (/connexion|legal/.test(location.pathname)) return;
+    if (/connexion|legal|admin-planches/.test(location.pathname)) return;
     var cur = pageKey();
     var nav = document.createElement("nav");
     nav.id = "mobileTabBar";
