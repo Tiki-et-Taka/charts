@@ -175,6 +175,29 @@
     letter-spacing: .05em;
     text-transform: uppercase;
   }
+  .picker-filters {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    width: 100%;
+  }
+  .picker-filters select {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 7px 28px 7px 10px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .picker-filters input[type="search"] {
+    flex: 1 1 180px;
+  }
   .picker-body {
     flex: 1 1 auto;
     overflow: auto;
@@ -250,8 +273,25 @@
   <div class="picker-head">
     <h2 id="pickerTitle">Choisir une planche</h2>
     <div class="grow"></div>
-    <input type="search" id="plateQ" placeholder="Filtrer les planches…">
     <button type="button" class="ghost" id="pickerClose">Fermer</button>
+    <div class="picker-filters">
+      <select id="plateStyle" aria-label="Type de planche">
+        <option value="">Tous les types</option>
+        <option value="serigraphie">Sérigraphie</option>
+        <option value="contrejour">Contrejour</option>
+        <option value="encre">Encre</option>
+      </select>
+      <select id="plateSil" aria-label="Genre">
+        <option value="">Tous les genres</option>
+        <option value="m">Masculin</option>
+        <option value="f">Féminin</option>
+        <option value="x">Neutre</option>
+      </select>
+      <select id="plateInstr" aria-label="Instrument">
+        <option value="">Tous les instruments</option>
+      </select>
+      <input type="search" id="plateQ" placeholder="Recherche libre…">
+    </div>
   </div>
   <div class="picker-body">
     <div class="picker-grid" id="plateGrid"></div>
@@ -267,6 +307,11 @@
 <script src="js/charts-api.js?v=2"></script>
 <script>
 const EXEC = { commune: "A", argent: "B", or: "A", platine: "B", diamant: "B" };
+const INSTR_LABEL = {
+  voix: "Voix", guitare: "Guitare", basse: "Basse", batterie: "Batterie",
+  claviers: "Claviers", vents: "Vents", cordes: "Cordes", machines: "Machines"
+};
+const INSTR_ORDER = ["voix", "guitare", "basse", "batterie", "claviers", "vents", "cordes", "machines"];
 const PAGE = 48;
 const PASS_KEY = "charts.admin.plates.pass";
 const $ = id => document.getElementById(id);
@@ -374,6 +419,9 @@ function openPicker(cardId) {
   draftPlateId = card.plate_id;
   $("pickerTitle").textContent = card.artist;
   $("plateQ").value = "";
+  $("plateStyle").value = "";
+  $("plateSil").value = "";
+  $("plateInstr").value = "";
   $("veil").hidden = false;
   $("picker").hidden = false;
   $("pickerSave").disabled = true;
@@ -391,7 +439,13 @@ function renderPlates() {
   const card = cards.find(c => c.id === activeCardId);
   if (!card) return;
   const q = ($("plateQ").value || "").trim().toLowerCase();
+  const style = $("plateStyle").value || "";
+  const sil = $("plateSil").value || "";
+  const instr = $("plateInstr").value || "";
   const list = plates.filter(p => {
+    if (style && p.style !== style) return false;
+    if (sil && p.sil !== sil) return false;
+    if (instr && p.instrument !== instr) return false;
     if (!q) return true;
     const hay = `${p.id} ${p.style} ${p.instrument} ${p.costume} ${p.venue} ${p.sil}`.toLowerCase();
     return hay.includes(q);
@@ -402,8 +456,21 @@ function renderPlates() {
       ${artImg(p, card.rarity)}
       <span>${esc(p.style)} · ${esc(p.instrument)} · ${esc(p.pose)} · ${esc(p.sil)}</span>
     </button>`;
-  }).join("") || `<p class="tag">Aucune planche.</p>`;
+  }).join("") || `<p class="tag">Aucune planche pour ces filtres.</p>`;
   $("pickerSave").disabled = !draftPlateId || draftPlateId === card.plate_id || saving;
+}
+
+function fillInstrFilter() {
+  const found = new Set(plates.map(p => p.instrument).filter(Boolean));
+  const ordered = INSTR_ORDER.filter(id => found.has(id));
+  for (const id of [...found].sort()) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
+  $("plateInstr").innerHTML =
+    `<option value="">Tous les instruments</option>` +
+    ordered.map(id =>
+      `<option value="${esc(id)}">${esc(INSTR_LABEL[id] || id)}</option>`
+    ).join("");
 }
 
 async function savePlate() {
@@ -443,6 +510,7 @@ async function loadBoard(pass) {
   cards = (data && data.cards) || [];
   plates = (data && data.plates) || [];
   plateById = new Map(plates.map(p => [p.id, p]));
+  fillInstrFilter();
   $("gate").hidden = true;
   $("board").hidden = false;
   $("q").hidden = false;
@@ -489,6 +557,9 @@ $("plateGrid").addEventListener("click", ev => {
 });
 
 $("plateQ").addEventListener("input", renderPlates);
+$("plateStyle").addEventListener("change", renderPlates);
+$("plateSil").addEventListener("change", renderPlates);
+$("plateInstr").addEventListener("change", renderPlates);
 $("pickerClose").addEventListener("click", closePicker);
 $("pickerCancel").addEventListener("click", closePicker);
 $("veil").addEventListener("click", closePicker);
