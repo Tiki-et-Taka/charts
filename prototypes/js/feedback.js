@@ -67,27 +67,6 @@
     }
   }
 
-  async function notifyMail(feedbackId) {
-    if (!feedbackId || !window.ChartsApi || !ChartsApi.db) return;
-    try {
-      const cfg = window.ChartsConfig || {};
-      const base = (cfg.supabaseUrl || "").replace(/\/$/, "");
-      if (!base) return;
-      const { data: sess } = await ChartsApi.db().auth.getSession();
-      const token = sess && sess.session && sess.session.access_token;
-      if (!token) return;
-      await fetch(base + "/functions/v1/feedback-notify", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + token,
-          apikey: cfg.supabaseKey || "",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ id: feedbackId })
-      });
-    } catch (_) {}
-  }
-
   function mount() {
     const links = document.querySelector("footer.site-foot .legal-links, footer.foot .legal-links");
     if (!links || links.querySelector("[data-feedback-open]")) return;
@@ -187,7 +166,6 @@
         });
         if (error) throw error;
         if (!data || data.ok !== true) throw new Error("envoi_refuse");
-        notifyMail(data.id);
         status.textContent = "Merci — message envoyé.";
         status.classList.add("ok");
         message.value = "";
