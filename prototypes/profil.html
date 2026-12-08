@@ -391,7 +391,7 @@
   .drawer h2 { margin: 0; font-family: var(--font-display); text-transform: uppercase; }
   .drawer .close { appearance: none; border: 0; background: none; color: var(--muted); font-size: 28px; cursor: pointer; }
 </style>
-<link rel="stylesheet" href="css/mobile.css?v=36">
+<link rel="stylesheet" href="css/mobile.css?v=37">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -400,7 +400,7 @@
   <nav class="nav-main" aria-label="Principal">
     <a href="lobby.html">Lobby</a>
     <a href="booster.html?v=16">Booster<span class="nav-badge" id="packsBadge" hidden>0</span></a>
-    <a href="classeur.html?v=10">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
+    <a href="classeur.html?v=11">Classeur<span class="nav-badge" id="albumNewBadge" hidden>0</span></a>
     <a href="booster.html?v=16#marche">Marché</a>
     <a href="fantasy.html?v=26" id="arenaNavLink">Arena<span class="nav-badge" id="arenaNavBadge" hidden>0</span></a>
   </nav>
@@ -454,7 +454,7 @@
   </section>
 
   <div class="hof-public-actions" id="publicActions" hidden>
-    <a class="hof-cta" id="collectionBtn" href="classeur.html?v=10">Collection</a>
+    <a class="hof-cta" id="collectionBtn" href="classeur.html?v=11">Collection</a>
   </div>
   <button type="button" class="logout" id="logoutBtn">Déconnexion</button>
 </main>
@@ -725,7 +725,7 @@ function renderPublic(){
   $("hofTools").hidden = true;
   $("hofValidate").hidden = true;
   $("publicActions").hidden = false;
-  $("collectionBtn").href = `classeur.html?v=10&joueur=${encodeURIComponent(profileUserId)}`;
+  $("collectionBtn").href = `classeur.html?v=11&joueur=${encodeURIComponent(profileUserId)}`;
   $("logoutBtn").hidden = true;
   renderSlots();
   refreshCredits();

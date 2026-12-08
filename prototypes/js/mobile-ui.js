@@ -110,7 +110,7 @@
 
   function tabHref(id) {
     if (id === "boosters") return "booster.html?v=16";
-    if (id === "classeur") return "classeur.html?v=10";
+    if (id === "classeur") return "classeur.html?v=11";
     if (id === "marche") return "booster.html?v=16#marche";
     return "fantasy.html?v=26#terminees";
   }

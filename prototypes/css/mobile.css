@@ -308,11 +308,17 @@
     gap: 6px;
     width: 100%;
   }
+  .filters .filt-row.filt-row-quick[hidden] {
+    display: none !important;
+  }
   .filters .filt-row-quick .fchip {
     display: flex !important;
     width: 100%;
     justify-content: center;
     text-align: center;
+  }
+  .filters .filt-row-quick .fchip[hidden] {
+    display: none !important;
   }
   .filters .filt-row-quick .filt-mark-seen {
     margin-left: 0 !important;
