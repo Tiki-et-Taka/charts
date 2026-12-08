@@ -309,6 +309,17 @@ function artUrl(plate, rarity) {
   return `../out/illustrations/webp/${plateJob(plate, rarity)}.webp?v=11`;
 }
 
+/* Beaucoup de planches n’existent qu’en A ou en B : même repli que dans le jeu. */
+const IMG_FALLBACK =
+  "this.onerror=function(){this.onerror=null;var m=this.src.replace('_x.webp','_m.webp');if(m!==this.src)this.src=m;};" +
+  "var s=this.src,n=s.indexOf('_B_')>=0?s.replace('_B_','_A_'):s.replace('_A_','_B_');" +
+  "if(n!==s)this.src=n;else{this.onerror=null;var m=s.replace('_x.webp','_m.webp');if(m!==s)this.src=m;}";
+
+function artImg(plate, rarity) {
+  if (!plate) return `<div class="sub" style="padding:12px">Planche manquante</div>`;
+  return `<img src="${esc(artUrl(plate, rarity))}" alt="" loading="lazy" onerror="${IMG_FALLBACK}">`;
+}
+
 function explain(err) {
   const code = String((err && (err.message || err.code)) || "");
   if (code.includes("acces_refuse")) return "Mot de passe incorrect.";
@@ -343,11 +354,8 @@ function renderBoard() {
   const slice = list.slice((page - 1) * PAGE, page * PAGE);
   $("grid").innerHTML = slice.map(c => {
     const plate = plateById.get(c.plate_id);
-    const img = plate
-      ? `<img src="${esc(artUrl(plate, c.rarity))}" alt="" loading="lazy">`
-      : `<div class="sub" style="padding:12px">Planche manquante</div>`;
     return `<article class="cell" data-card="${esc(c.id)}">
-      <div class="thumb">${img}</div>
+      <div class="thumb">${artImg(plate, c.rarity)}</div>
       <div class="meta">
         <div class="name">${esc(c.artist)}</div>
         <div class="sub">#${esc(c.rank)} · ${esc(foldRare(c.rarity))}</div>
@@ -391,7 +399,7 @@ function renderPlates() {
   $("plateGrid").innerHTML = list.map(p => {
     const on = p.id === draftPlateId ? " on" : "";
     return `<button type="button" class="plate${on}" data-plate="${esc(p.id)}">
-      <img src="${esc(artUrl(p, card.rarity))}" alt="" loading="lazy">
+      ${artImg(p, card.rarity)}
       <span>${esc(p.style)} · ${esc(p.instrument)} · ${esc(p.pose)} · ${esc(p.sil)}</span>
     </button>`;
   }).join("") || `<p class="tag">Aucune planche.</p>`;
