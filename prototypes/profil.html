@@ -290,6 +290,7 @@
     text-transform: uppercase;
   }
   .logout { max-width: 280px; margin-top: 28px; }
+  #logoutBtn[hidden] { display: none !important; }
   .pick-veil {
     position: fixed; inset: 0;
     background: rgba(0,0,0,.45);
@@ -669,9 +670,7 @@ function renderSlots(){
   const h = hall();
   const box = $("hofSlots");
   if(!h.size){
-    box.innerHTML = viewingOther
-      ? `<p class="section-lead">Pas encore de Hall of Fame publié.</p>`
-      : "";
+    box.innerHTML = "";
     return;
   }
   const showcase = viewingOther || isShowcase(h);
@@ -716,9 +715,8 @@ function renderPublic(){
   $("avatarOwnPick").hidden = true;
   $("avatarPublicPick").hidden = false;
   setPublicFace(publicProfile && publicProfile.avatar);
-  $("hofLead").textContent = h.size
-    ? ""
-    : "Ce joueur n’a pas encore publié de Hall of Fame.";
+  $("hofLead").textContent = "";
+  $("hofSection").hidden = !h.size;
   $("hofCreate").hidden = true;
   $("hofEmpty").hidden = true;
   $("sizeRow").hidden = true;
@@ -737,6 +735,7 @@ function renderOwn(){
   const showcase = isShowcase(h);
   const complete = ChartsHall.isComplete(h);
   const cards = ownCardCount();
+  $("hofSection").hidden = false;
   $("avatarOwnPick").hidden = false;
   $("avatarPublicPick").hidden = true;
   $("publicActions").hidden = true;
