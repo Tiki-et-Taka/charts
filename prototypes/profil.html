@@ -429,7 +429,7 @@
     </div>
     <div>
       <h1 id="pageTitle">Profil</h1>
-      <p id="pageMeta">Hall of Fame</p>
+      <p id="pageMeta"></p>
       <p class="avatar-status" id="avatarStatus"></p>
     </div>
   </div>
@@ -744,7 +744,7 @@ function renderOwn(){
   $("pageTitle").textContent = window.ChartsAccounts ? ChartsAccounts.name(activeUserId) : "Profil";
   const filled = h.slots.filter(Boolean).length;
   if(showcase){
-    $("pageMeta").textContent = `${cards.toLocaleString("fr-FR")} carte${cards === 1 ? "" : "s"} · Hall of Fame`;
+    $("pageMeta").textContent = `${cards.toLocaleString("fr-FR")} carte${cards === 1 ? "" : "s"}`;
     $("hofLead").textContent = "Ton groupe vitrine, visible sur ton profil.";
   } else if(composing){
     $("pageMeta").textContent = `Composition · ${filled} / ${h.size}`;
