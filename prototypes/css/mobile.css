@@ -116,12 +116,19 @@
   }
   .mobile-legal {
     display: flex;
-    justify-content: center;
-    gap: 16px;
-    padding: 2px 12px 8px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 14px 8px;
     pointer-events: auto;
   }
-  .mobile-legal a {
+  .mobile-legal-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+  .mobile-legal a,
+  .mobile-legal button {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 9px;
     font-weight: 400;
@@ -129,9 +136,16 @@
     text-transform: uppercase;
     text-decoration: none;
     color: #6a6660;
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
   }
   .mobile-legal a:hover,
-  .mobile-legal a:active {
+  .mobile-legal a:active,
+  .mobile-legal button:hover,
+  .mobile-legal button:active {
     color: #c8c4bc;
   }
   .mobile-tab svg {

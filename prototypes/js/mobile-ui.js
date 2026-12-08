@@ -137,8 +137,11 @@
     nav.innerHTML =
       '<div class="mobile-tabs">' + tabs + "</div>" +
       '<nav class="mobile-legal" aria-label="Informations légales">' +
-        '<a href="legal/regles.html">Règles</a>' +
-        '<a href="legal/index.html?v=2">Mentions légales</a>' +
+        '<span class="mobile-legal-left">' +
+          '<a href="legal/regles.html">Règles</a>' +
+          '<a href="legal/index.html?v=2">Mentions légales</a>' +
+        "</span>" +
+        '<button type="button" data-feedback-open>Bug / idée</button>' +
       "</nav>";
     document.body.appendChild(nav);
   }

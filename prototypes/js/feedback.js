@@ -1,4 +1,4 @@
-/* Signalement bugs / suggestions — lien injecté dans le footer. */
+/* Signalement bugs / suggestions — lien footer (desktop) + barre mobile. */
 (function () {
   const ERRORS = {
     non_connecte: "Connecte-toi pour envoyer un message.",
@@ -6,6 +6,9 @@
     feedback_court: "Écris au moins quelques mots.",
     feedback_long: "Message trop long (2000 caractères max).",
   };
+
+  let ready = false;
+  let openFn = null;
 
   function explain(err) {
     const code = (err && (err.message || err.code || "")).toString();
@@ -21,9 +24,9 @@
     style.id = "chartsFeedbackCss";
     style.textContent = [
       ".fb-foot{margin-left:auto;display:flex;align-items:center;pointer-events:auto;}",
-      ".fb-veil{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);}",
+      ".fb-veil{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);}",
       ".fb-veil[hidden],.fb-panel[hidden]{display:none!important;}",
-      ".fb-panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;",
+      ".fb-panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:121;",
       "width:min(420px,calc(100vw - 32px));max-height:min(86vh,560px);overflow:auto;",
       "background:#141414;color:#f2f0eb;border:1px solid #2a2a2a;padding:18px 18px 16px;",
       "font-family:Oswald,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.45);}",
@@ -55,7 +58,12 @@
       ".fb-actions .fb-send{background:#e68a1e;border-color:#e68a1e;color:#111;font-weight:600;}",
       ".fb-actions .fb-send:disabled{opacity:.45;cursor:default;}",
       ".fb-actions button:hover:not(:disabled){border-color:#3a3a3a;}",
-      ".fb-actions .fb-send:hover:not(:disabled){filter:brightness(1.05);}"
+      ".fb-actions .fb-send:hover:not(:disabled){filter:brightness(1.05);}",
+      ".mobile-legal{justify-content:space-between;align-items:center;}",
+      ".mobile-legal [data-feedback-open]{margin-left:auto;appearance:none;border:0;background:none;padding:0;",
+      "font:inherit;font-family:IBM Plex Mono,ui-monospace,monospace;font-size:9px;font-weight:400;",
+      "letter-spacing:.06em;text-transform:uppercase;color:#6a6660;cursor:pointer;}",
+      ".mobile-legal [data-feedback-open]:active{color:#c8c4bc;}"
     ].join("");
     document.head.appendChild(style);
   }
@@ -68,23 +76,37 @@
     }
   }
 
-  function mount() {
-    const foot = document.querySelector("footer.site-foot, footer.foot");
-    if (!foot || foot.querySelector("[data-feedback-open]")) return;
-
-    ensureStyles();
-
+  function makeButton() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.setAttribute("data-feedback-open", "");
     btn.textContent = "Bug / idée";
-    let slot = foot.querySelector(".fb-foot");
-    if (!slot) {
-      slot = document.createElement("div");
-      slot.className = "fb-foot";
-      foot.appendChild(slot);
+    return btn;
+  }
+
+  function placeTriggers() {
+    const foot = document.querySelector("footer.site-foot, footer.foot");
+    if (foot && !foot.querySelector("[data-feedback-open]")) {
+      let slot = foot.querySelector(".fb-foot");
+      if (!slot) {
+        slot = document.createElement("div");
+        slot.className = "fb-foot";
+        foot.appendChild(slot);
+      }
+      slot.appendChild(makeButton());
     }
-    slot.appendChild(btn);
+    const legal = document.querySelector(".mobile-legal");
+    if (legal && !legal.querySelector("[data-feedback-open]")) {
+      legal.appendChild(makeButton());
+    }
+  }
+
+  function ensureUi() {
+    if (ready) {
+      placeTriggers();
+      return;
+    }
+    ensureStyles();
 
     const veil = document.createElement("div");
     veil.className = "fb-veil";
@@ -133,7 +155,7 @@
       if (bug) bug.checked = true;
       veil.hidden = false;
       panel.hidden = false;
-      message.focus();
+      try { message.focus(); } catch (_) {}
     }
 
     function close() {
@@ -141,11 +163,17 @@
       panel.hidden = true;
     }
 
-    btn.addEventListener("click", open);
+    openFn = open;
     veil.addEventListener("click", close);
     panel.querySelectorAll("[data-fb-close]").forEach(el => el.addEventListener("click", close));
     document.addEventListener("keydown", ev => {
       if (ev.key === "Escape" && !panel.hidden) close();
+    });
+    document.addEventListener("click", ev => {
+      const hit = ev.target && ev.target.closest && ev.target.closest("[data-feedback-open]");
+      if (!hit) return;
+      ev.preventDefault();
+      open();
     });
 
     form.addEventListener("submit", async ev => {
@@ -183,11 +211,24 @@
         send.disabled = false;
       }
     });
+
+    ready = true;
+    placeTriggers();
   }
 
+  function boot() {
+    ensureUi();
+    const obs = new MutationObserver(() => placeTriggers());
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.ChartsFeedback = {
+    open: function () { if (openFn) openFn(); else { ensureUi(); if (openFn) openFn(); } }
+  };
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mount);
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    mount();
+    boot();
   }
 })();
