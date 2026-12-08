@@ -168,6 +168,7 @@
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
     padding: 12px 14px;
     border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
   }
   .picker-head h2 {
     margin: 0;
@@ -178,17 +179,29 @@
   .picker-filters {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     width: 100%;
+    padding-top: 4px;
+  }
+  .picker-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
   .picker-filters select {
     appearance: none;
-    border: 1px solid var(--line);
-    background: var(--panel);
+    min-width: 140px;
+    border: 1px solid #3a3a3a;
+    background: #101010;
     color: var(--ink);
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 11px;
     letter-spacing: .04em;
     text-transform: uppercase;
-    padding: 7px 28px 7px 10px;
+    padding: 8px 28px 8px 10px;
     background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
       linear-gradient(135deg, var(--muted) 50%, transparent 50%);
     background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
@@ -197,9 +210,12 @@
   }
   .picker-filters input[type="search"] {
     flex: 1 1 180px;
+    min-width: 160px;
+    margin-top: 16px;
   }
   .picker-body {
     flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     padding: 14px;
   }
@@ -238,6 +254,7 @@
     display: flex; justify-content: flex-end; gap: 8px;
     padding: 12px 14px;
     border-top: 1px solid var(--line);
+    flex: 0 0 auto;
   }
 </style>
 </head>
@@ -275,21 +292,27 @@
     <div class="grow"></div>
     <button type="button" class="ghost" id="pickerClose">Fermer</button>
     <div class="picker-filters">
-      <select id="plateStyle" aria-label="Type de planche">
-        <option value="">Tous les types</option>
-        <option value="serigraphie">Sérigraphie</option>
-        <option value="contrejour">Contrejour</option>
-        <option value="encre">Encre</option>
-      </select>
-      <select id="plateSil" aria-label="Genre">
-        <option value="">Tous les genres</option>
-        <option value="m">Masculin</option>
-        <option value="f">Féminin</option>
-        <option value="x">Neutre</option>
-      </select>
-      <select id="plateInstr" aria-label="Instrument">
-        <option value="">Tous les instruments</option>
-      </select>
+      <label>Type
+        <select id="plateStyle">
+          <option value="">Tous</option>
+          <option value="serigraphie">Sérigraphie</option>
+          <option value="contrejour">Contrejour</option>
+          <option value="encre">Encre</option>
+        </select>
+      </label>
+      <label>Genre
+        <select id="plateSil">
+          <option value="">Tous</option>
+          <option value="m">Masculin</option>
+          <option value="f">Féminin</option>
+          <option value="x">Neutre</option>
+        </select>
+      </label>
+      <label>Instrument
+        <select id="plateInstr">
+          <option value="">Tous</option>
+        </select>
+      </label>
       <input type="search" id="plateQ" placeholder="Recherche libre…">
     </div>
   </div>
