@@ -48,7 +48,8 @@
     color: var(--muted);
   }
   .grow { flex: 1 1 auto; }
-  input[type="search"] {
+  input[type="search"],
+  input[type="password"] {
     width: min(320px, 100%);
     border: 1px solid var(--line);
     background: var(--panel);
@@ -116,7 +117,6 @@
     flex-direction: column;
     min-width: 0;
   }
-  .cell.dirty { border-color: var(--accent); }
   .thumb {
     aspect-ratio: 3 / 4;
     background: #0a0a0a;
@@ -227,15 +227,13 @@
   <div class="grow"></div>
   <input type="search" id="q" placeholder="Chercher un artiste…" hidden>
   <span id="status" role="status"></span>
-  <button type="button" class="ghost" id="logoutBtn" hidden>Déconnexion</button>
+  <button type="button" class="ghost" id="logoutBtn" hidden>Quitter</button>
 </header>
 
 <section class="gate" id="gate">
-  <h2>Connexion staff</h2>
-  <p>Connecte-toi avec le compte autorisé pour modifier les planches de la Série 1.</p>
-  <form id="loginForm">
-    <label for="email">E-mail</label>
-    <input id="email" type="email" autocomplete="username" required>
+  <h2>Mot de passe</h2>
+  <p>Entre le mot de passe pour modifier les planches de la Série 1.</p>
+  <form id="passForm">
     <label for="password">Mot de passe</label>
     <input id="password" type="password" autocomplete="current-password" required>
     <button type="submit" class="primary">Entrer</button>
@@ -270,11 +268,13 @@
 <script>
 const EXEC = { commune: "A", argent: "B", or: "A", platine: "B", diamant: "B" };
 const PAGE = 48;
+const PASS_KEY = "charts.admin.plates.pass";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 }[c]));
 
+let password = "";
 let cards = [];
 let plates = [];
 let plateById = new Map();
@@ -311,10 +311,9 @@ function artUrl(plate, rarity) {
 
 function explain(err) {
   const code = String((err && (err.message || err.code)) || "");
-  if (code.includes("acces_refuse")) return "Compte non autorisé pour cet outil.";
+  if (code.includes("acces_refuse")) return "Mot de passe incorrect.";
   if (code.includes("planche_inconnue")) return "Planche introuvable.";
   if (code.includes("carte_inconnue")) return "Carte introuvable.";
-  if (code.includes("Invalid login")) return "E-mail ou mot de passe incorrect.";
   return err && err.message || "Erreur serveur.";
 }
 
@@ -407,6 +406,7 @@ async function savePlate() {
   setStatus("Enregistrement…");
   try {
     const { data, error } = await ChartsApi.db().rpc("admin_set_card_plate", {
+      p_password: password,
       p_card_id: card.id,
       p_plate_id: draftPlateId
     });
@@ -424,10 +424,14 @@ async function savePlate() {
   }
 }
 
-async function loadBoard() {
+async function loadBoard(pass) {
   setStatus("Chargement…");
-  const { data, error } = await ChartsApi.db().rpc("admin_plate_board");
+  const { data, error } = await ChartsApi.db().rpc("admin_plate_board", {
+    p_password: pass
+  });
   if (error) throw error;
+  password = pass;
+  try { sessionStorage.setItem(PASS_KEY, pass); } catch (_) {}
   cards = (data && data.cards) || [];
   plates = (data && data.plates) || [];
   plateById = new Map(plates.map(p => [p.id, p]));
@@ -439,37 +443,21 @@ async function loadBoard() {
   renderBoard();
 }
 
-async function bootSession() {
-  const { data } = await ChartsApi.db().auth.getSession();
-  if (!data || !data.session) return false;
-  const { data: staff, error } = await ChartsApi.db().rpc("is_staff");
-  if (error) throw error;
-  if (!staff) {
-    await ChartsApi.db().auth.signOut();
-    setStatus("Compte non autorisé.", "err");
-    return false;
-  }
-  await loadBoard();
-  return true;
-}
-
-$("loginForm").addEventListener("submit", async ev => {
+$("passForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  setStatus("Connexion…");
-  const email = $("email").value.trim();
-  const password = $("password").value;
+  setStatus("Vérification…");
   try {
-    const { error } = await ChartsApi.db().auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    const ok = await bootSession();
-    if (!ok) setStatus("Compte non autorisé pour cet outil.", "err");
+    await loadBoard($("password").value);
   } catch (err) {
+    password = "";
+    try { sessionStorage.removeItem(PASS_KEY); } catch (_) {}
     setStatus(explain(err), "err");
   }
 });
 
-$("logoutBtn").addEventListener("click", async () => {
-  await ChartsApi.db().auth.signOut();
+$("logoutBtn").addEventListener("click", () => {
+  password = "";
+  try { sessionStorage.removeItem(PASS_KEY); } catch (_) {}
   location.reload();
 });
 
@@ -501,7 +489,16 @@ document.addEventListener("keydown", ev => {
   if (ev.key === "Escape" && !$("picker").hidden) closePicker();
 });
 
-bootSession().catch(err => setStatus(explain(err), "err"));
+(async () => {
+  let saved = "";
+  try { saved = sessionStorage.getItem(PASS_KEY) || ""; } catch (_) {}
+  if (!saved) return;
+  try {
+    await loadBoard(saved);
+  } catch (_) {
+    try { sessionStorage.removeItem(PASS_KEY); } catch (_) {}
+  }
+})();
 </script>
 </body>
 </html>
