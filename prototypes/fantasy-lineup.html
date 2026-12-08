@@ -1296,7 +1296,9 @@ function candidatesForSlot(slotKey){
       .filter(([k, id]) => k !== slotKey && id)
       .map(([, id]) => id)
   );
-  const owned = loadOwned().got;
+  const ownedData = loadOwned();
+  const owned = ownedData.got;
+  const fav = ownedData.fav || {};
   const q = menuQ.trim().toLowerCase();
   return catalog.filter(c => {
     if(!slot.match(c.instruments || [c.instrument])) return false;
@@ -1311,7 +1313,12 @@ function candidatesForSlot(slotKey){
       if(!hay.includes(q)) return false;
     }
     return true;
-  }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  }).sort((a, b) => {
+    const fa = fav[a.id] ? 1 : 0;
+    const fb = fav[b.id] ? 1 : 0;
+    if(fa !== fb) return fb - fa;
+    return a.name.localeCompare(b.name, "fr");
+  });
 }
 
 function pickListHtml(slotKey){
