@@ -827,6 +827,7 @@
           <select id="sortBy">
             <option value="num">Numéro de série</option>
             <option value="name">Nom</option>
+            <option value="copies">Exemplaires</option>
           </select>
         </div>
       </div>
@@ -1343,6 +1344,12 @@ function filteredList(){
   if(newOnly) list = list.filter(c => fresh[c.id]);
   if(favOnly) list = list.filter(c => fav[c.id]);
   list.sort((a, b) => {
+    if(sortBy === "copies"){
+      const na = owned[a.id] ? (owned[a.id].n || 0) : 0;
+      const nb = owned[b.id] ? (owned[b.id].n || 0) : 0;
+      if(na !== nb) return nb - na;
+      return a.name.localeCompare(b.name, "fr");
+    }
     const fa = fav[a.id] ? 1 : 0;
     const fb = fav[b.id] ? 1 : 0;
     if(fa !== fb) return fb - fa;
@@ -1870,7 +1877,8 @@ $("genreChips").addEventListener("click", ev => {
   render();
 });
 $("sortBy").addEventListener("change", () => {
-  sortBy = $("sortBy").value === "name" ? "name" : "num";
+  const v = $("sortBy").value;
+  sortBy = v === "name" || v === "copies" ? v : "num";
   page = 1;
   render();
 });
