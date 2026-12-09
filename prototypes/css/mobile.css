@@ -55,7 +55,7 @@
     min-width: 40px;
   }
 
-  /* Menu notifs : ancré au viewport (évite la coupe sur le bord gauche). */
+  /* Menu notifs : ancré au viewport, fond opaque. */
   .notif-menu {
     position: fixed !important;
     top: calc(56px + env(safe-area-inset-top, 0px)) !important;
@@ -67,20 +67,23 @@
     overflow-x: hidden !important;
     overflow-y: auto !important;
     z-index: 90 !important;
+    background: #121418 !important;
+    background-color: #121418 !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
-
-  /* Menu notifs : ancré au viewport (évite la coupe sur le bord droit). */
-  .notif-menu {
-    position: fixed !important;
-    top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-    left: 12px !important;
-    right: 12px !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: min(70vh, 420px) !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    z-index: 90 !important;
+  .notif-menu .head,
+  .notif-menu .item,
+  .notif-menu .empty {
+    background-color: #121418 !important;
+  }
+  .notif-menu .item.unread {
+    background-color: #16181c !important;
+  }
+  .notif-menu .item:hover,
+  .notif-menu .item:active {
+    background-color: #1a1c20 !important;
   }
 
   body footer.site-foot,

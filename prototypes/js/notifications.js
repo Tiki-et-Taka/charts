@@ -59,9 +59,10 @@
       .notif-menu {
         display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
         width: min(320px, calc(100vw - 24px));
-        background: #121418; border: 1px solid #2a2c32; border-radius: 12px;
+        background: #121418; background-color: #121418;
+        border: 1px solid #2a2c32; border-radius: 12px;
         box-shadow: 0 16px 40px rgba(0,0,0,.55);
-        overflow: hidden;
+        overflow: hidden; opacity: 1;
       }
       @media (max-width: 820px) {
         .notif-menu {
@@ -75,20 +76,9 @@
           overflow-x: hidden;
           overflow-y: auto;
           z-index: 90 !important;
-        }
-      }
-      @media (max-width: 820px) {
-        .notif-menu {
-          position: fixed !important;
-          top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-          left: 12px !important;
-          right: 12px !important;
-          width: auto !important;
-          max-width: none !important;
-          max-height: min(70vh, 420px);
-          overflow-x: hidden;
-          overflow-y: auto;
-          z-index: 90 !important;
+          background: #121418 !important;
+          background-color: #121418 !important;
+          opacity: 1 !important;
         }
       }
       .notif-wrap.open .notif-menu { display: block; }
