@@ -63,6 +63,34 @@
         box-shadow: 0 16px 40px rgba(0,0,0,.55);
         overflow: hidden;
       }
+      @media (max-width: 820px) {
+        .notif-menu {
+          position: fixed !important;
+          top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+          left: 12px !important;
+          right: 12px !important;
+          width: auto !important;
+          max-width: none !important;
+          max-height: min(70vh, 420px);
+          overflow-x: hidden;
+          overflow-y: auto;
+          z-index: 90 !important;
+        }
+      }
+      @media (max-width: 820px) {
+        .notif-menu {
+          position: fixed !important;
+          top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+          left: 12px !important;
+          right: 12px !important;
+          width: auto !important;
+          max-width: none !important;
+          max-height: min(70vh, 420px);
+          overflow-x: hidden;
+          overflow-y: auto;
+          z-index: 90 !important;
+        }
+      }
       .notif-wrap.open .notif-menu { display: block; }
       .notif-menu .head {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
