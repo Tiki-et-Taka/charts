@@ -76,8 +76,18 @@
     color: #111;
     font-weight: 600;
   }
+  button.ok {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #111;
+    font-weight: 600;
+  }
   button:disabled { opacity: .45; cursor: default; }
   button.ghost { color: var(--muted); }
+  button.on {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
   #status {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 11px;
@@ -85,7 +95,14 @@
   }
   #status.err { color: var(--danger); }
   #status.ok { color: var(--ok); }
-  .gate, .board { padding: 18px; }
+  .modes {
+    display: none;
+    gap: 6px;
+    width: 100%;
+    order: 5;
+  }
+  .modes.visible { display: flex; }
+  .gate, .board, .review { padding: 18px; }
   .gate {
     max-width: 420px;
     margin: 48px auto;
@@ -117,6 +134,7 @@
     flex-direction: column;
     min-width: 0;
   }
+  .cell.validated { border-color: #3a5a3a; }
   .thumb {
     aspect-ratio: 3 / 4;
     background: #0a0a0a;
@@ -150,6 +168,61 @@
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     font-size: 11px;
     color: var(--muted);
+  }
+  .review {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .review-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-bottom: 18px;
+  }
+  .review-card {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    display: grid;
+    grid-template-columns: minmax(180px, 280px) 1fr;
+    gap: 0;
+  }
+  @media (max-width: 640px) {
+    .review-card { grid-template-columns: 1fr; }
+  }
+  .review-art {
+    aspect-ratio: 3 / 4;
+    background: #0a0a0a;
+    overflow: hidden;
+  }
+  .review-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .review-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .review-body h2 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .review-actions {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .review-empty {
+    border: 1px dashed var(--line);
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
   }
   .veil {
     position: fixed; inset: 0; z-index: 40;
@@ -268,6 +341,10 @@
   <input type="search" id="q" placeholder="Chercher un artiste…" hidden>
   <span id="status" role="status"></span>
   <button type="button" class="ghost" id="logoutBtn" hidden>Quitter</button>
+  <nav class="modes" id="modes" aria-label="Modes">
+    <button type="button" class="on" data-mode="catalog" id="modeCatalog">Catalogue</button>
+    <button type="button" data-mode="review" id="modeReview">Validation</button>
+  </nav>
 </header>
 
 <section class="gate" id="gate">
@@ -284,6 +361,15 @@
   <div class="grid" id="grid"></div>
   <div class="pager" id="pager"></div>
 </main>
+
+<section class="review" id="review" hidden>
+  <div class="review-toolbar">
+    <button type="button" class="on" data-bucket="pending" id="bucketPending">À valider</button>
+    <button type="button" data-bucket="done" id="bucketDone">Validés</button>
+    <span class="tag" id="reviewCounts"></span>
+  </div>
+  <div id="reviewStage"></div>
+</section>
 
 <div class="veil" id="veil" hidden></div>
 <aside class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
@@ -351,6 +437,10 @@ let page = 1;
 let activeCardId = "";
 let draftPlateId = "";
 let saving = false;
+let mode = "catalog";
+let bucket = "pending";
+let reviewIndex = 0;
+let pickerContext = "catalog"; // catalog | review
 
 function setStatus(msg, kind) {
   const el = $("status");
@@ -377,7 +467,6 @@ function artUrl(plate, rarity) {
   return `../out/illustrations/webp/${plateJob(plate, rarity)}.webp?v=11`;
 }
 
-/* Beaucoup de planches n’existent qu’en A ou en B : même repli que dans le jeu. */
 const IMG_FALLBACK =
   "this.onerror=function(){this.onerror=null;var m=this.src.replace('_x.webp','_m.webp');if(m!==this.src)this.src=m;};" +
   "var s=this.src,n=s.indexOf('_B_')>=0?s.replace('_B_','_A_'):s.replace('_A_','_B_');" +
@@ -394,6 +483,22 @@ function explain(err) {
   if (code.includes("planche_inconnue")) return "Planche introuvable.";
   if (code.includes("carte_inconnue")) return "Carte introuvable.";
   return err && err.message || "Erreur serveur.";
+}
+
+function isValidated(c) {
+  return !!(c && (c.validated === true || c.validated === "t"));
+}
+
+function pendingCards() {
+  return cards.filter(c => !isValidated(c));
+}
+
+function doneCards() {
+  return cards.filter(c => isValidated(c));
+}
+
+function bucketList() {
+  return bucket === "done" ? doneCards() : pendingCards();
 }
 
 function filteredCards() {
@@ -422,11 +527,12 @@ function renderBoard() {
   const slice = list.slice((page - 1) * PAGE, page * PAGE);
   $("grid").innerHTML = slice.map(c => {
     const plate = plateById.get(c.plate_id);
-    return `<article class="cell" data-card="${esc(c.id)}">
+    const badge = isValidated(c) ? " · validé" : "";
+    return `<article class="cell${isValidated(c) ? " validated" : ""}" data-card="${esc(c.id)}">
       <div class="thumb">${artImg(plate, c.rarity)}</div>
       <div class="meta">
         <div class="name">${esc(c.artist)}</div>
-        <div class="sub">#${esc(c.rank)} · ${esc(foldRare(c.rarity))}</div>
+        <div class="sub">#${esc(c.rank)} · ${esc(foldRare(c.rarity))}${badge}</div>
         <div class="row">
           <button type="button" data-change="${esc(c.id)}">Changer</button>
         </div>
@@ -435,9 +541,82 @@ function renderBoard() {
   }).join("") || `<p class="tag">Aucun artiste pour cette recherche.</p>`;
 }
 
-function openPicker(cardId) {
+function syncModeUi() {
+  $("modeCatalog").classList.toggle("on", mode === "catalog");
+  $("modeReview").classList.toggle("on", mode === "review");
+  $("board").hidden = mode !== "catalog";
+  $("review").hidden = mode !== "review";
+  $("q").hidden = mode !== "catalog";
+  if (mode === "catalog") renderBoard();
+  else renderReview();
+}
+
+function syncBucketUi() {
+  $("bucketPending").classList.toggle("on", bucket === "pending");
+  $("bucketDone").classList.toggle("on", bucket === "done");
+}
+
+function renderReviewCounts() {
+  const pending = pendingCards().length;
+  const done = doneCards().length;
+  $("reviewCounts").textContent = `${pending} à valider · ${done} validés`;
+}
+
+function renderReview() {
+  syncBucketUi();
+  renderReviewCounts();
+  const list = bucketList();
+  if (!list.length) {
+    $("reviewStage").innerHTML = `<div class="review-empty">${
+      bucket === "done"
+        ? "Aucun artiste validé pour l’instant."
+        : "Tous les artistes sont validés."
+    }</div>`;
+    return;
+  }
+  if (reviewIndex >= list.length) reviewIndex = list.length - 1;
+  if (reviewIndex < 0) reviewIndex = 0;
+  const card = list[reviewIndex];
+  const plate = plateById.get(card.plate_id);
+  const pos = `${reviewIndex + 1} / ${list.length}`;
+  $("reviewStage").innerHTML = `
+    <article class="review-card">
+      <div class="review-art">${artImg(plate, card.rarity)}</div>
+      <div class="review-body">
+        <div class="tag">${esc(pos)} · #${esc(card.rank)} · ${esc(foldRare(card.rarity))}</div>
+        <h2>${esc(card.artist)}</h2>
+        <div class="sub">${esc(card.plate_id || "")}</div>
+        <div class="review-actions">
+          <button type="button" id="reviewPrev" ${reviewIndex <= 0 ? "disabled" : ""}>Précédent</button>
+          <button type="button" id="reviewNext" ${reviewIndex >= list.length - 1 ? "disabled" : ""}>${
+            bucket === "pending" ? "Passer" : "Suivant"
+          }</button>
+          <button type="button" id="reviewChange">Changer l’image</button>
+          ${
+            bucket === "pending"
+              ? `<button type="button" class="ok" id="reviewValidate">Valider</button>`
+              : `<button type="button" class="ghost" id="reviewUnvalidate">Remettre à valider</button>`
+          }
+        </div>
+      </div>
+    </article>`;
+
+  const prev = $("reviewPrev");
+  const next = $("reviewNext");
+  const change = $("reviewChange");
+  const validate = $("reviewValidate");
+  const unvalidate = $("reviewUnvalidate");
+  if (prev) prev.onclick = () => { reviewIndex -= 1; renderReview(); };
+  if (next) next.onclick = () => { reviewIndex += 1; renderReview(); };
+  if (change) change.onclick = () => openPicker(card.id, "review");
+  if (validate) validate.onclick = () => validateCurrent(card);
+  if (unvalidate) unvalidate.onclick = () => unvalidateCurrent(card);
+}
+
+function openPicker(cardId, context) {
   const card = cards.find(c => c.id === cardId);
   if (!card) return;
+  pickerContext = context || "catalog";
   activeCardId = cardId;
   draftPlateId = card.plate_id;
   $("pickerTitle").textContent = card.artist;
@@ -448,14 +627,17 @@ function openPicker(cardId) {
   $("veil").hidden = false;
   $("picker").hidden = false;
   $("pickerSave").disabled = true;
+  $("pickerSave").textContent = pickerContext === "review" ? "Utiliser cette image" : "Enregistrer";
   renderPlates();
 }
 
 function closePicker() {
   activeCardId = "";
   draftPlateId = "";
+  pickerContext = "catalog";
   $("veil").hidden = true;
   $("picker").hidden = true;
+  $("pickerSave").textContent = "Enregistrer";
 }
 
 function renderPlates() {
@@ -480,7 +662,8 @@ function renderPlates() {
       <span>${esc(p.style)} · ${esc(p.instrument)} · ${esc(p.pose)} · ${esc(p.sil)}</span>
     </button>`;
   }).join("") || `<p class="tag">Aucune planche pour ces filtres.</p>`;
-  $("pickerSave").disabled = !draftPlateId || draftPlateId === card.plate_id || saving;
+  const unchanged = !draftPlateId || draftPlateId === card.plate_id;
+  $("pickerSave").disabled = !draftPlateId || (unchanged && pickerContext === "catalog") || saving;
 }
 
 function fillInstrFilter() {
@@ -498,7 +681,36 @@ function fillInstrFilter() {
 
 async function savePlate() {
   const card = cards.find(c => c.id === activeCardId);
-  if (!card || !draftPlateId || draftPlateId === card.plate_id || saving) return;
+  if (!card || !draftPlateId || saving) return;
+  if (pickerContext === "review") {
+    if (draftPlateId !== card.plate_id) {
+      saving = true;
+      $("pickerSave").disabled = true;
+      setStatus("Enregistrement…");
+      try {
+        const { data, error } = await ChartsApi.db().rpc("admin_set_card_plate", {
+          p_password: password,
+          p_card_id: card.id,
+          p_plate_id: draftPlateId
+        });
+        if (error) throw error;
+        if (!data || data.ok !== true) throw new Error("envoi_refuse");
+        card.plate_id = draftPlateId;
+        setStatus("Image mise à jour — valide ensuite si tu veux.", "ok");
+        closePicker();
+        renderReview();
+      } catch (err) {
+        setStatus(explain(err), "err");
+        $("pickerSave").disabled = false;
+      } finally {
+        saving = false;
+      }
+      return;
+    }
+    closePicker();
+    return;
+  }
+  if (draftPlateId === card.plate_id) return;
   saving = true;
   $("pickerSave").disabled = true;
   setStatus("Enregistrement…");
@@ -522,6 +734,54 @@ async function savePlate() {
   }
 }
 
+async function validateCurrent(card) {
+  if (!card || saving) return;
+  saving = true;
+  setStatus("Validation…");
+  try {
+    const { data, error } = await ChartsApi.db().rpc("admin_validate_card_plate", {
+      p_password: password,
+      p_card_id: card.id,
+      p_plate_id: card.plate_id
+    });
+    if (error) throw error;
+    if (!data || data.ok !== true) throw new Error("envoi_refuse");
+    card.validated = true;
+    card.plate_id = data.plate_id || card.plate_id;
+    setStatus(`${card.artist} validé.`, "ok");
+    const list = pendingCards();
+    if (reviewIndex >= list.length) reviewIndex = Math.max(0, list.length - 1);
+    renderReview();
+  } catch (err) {
+    setStatus(explain(err), "err");
+  } finally {
+    saving = false;
+  }
+}
+
+async function unvalidateCurrent(card) {
+  if (!card || saving) return;
+  saving = true;
+  setStatus("Retour à valider…");
+  try {
+    const { data, error } = await ChartsApi.db().rpc("admin_unvalidate_card_plate", {
+      p_password: password,
+      p_card_id: card.id
+    });
+    if (error) throw error;
+    if (!data || data.ok !== true) throw new Error("envoi_refuse");
+    card.validated = false;
+    setStatus(`${card.artist} remis à valider.`, "ok");
+    const list = doneCards();
+    if (reviewIndex >= list.length) reviewIndex = Math.max(0, list.length - 1);
+    renderReview();
+  } catch (err) {
+    setStatus(explain(err), "err");
+  } finally {
+    saving = false;
+  }
+}
+
 async function loadBoard(pass) {
   setStatus("Chargement…");
   const { data, error } = await ChartsApi.db().rpc("admin_plate_board", {
@@ -535,11 +795,11 @@ async function loadBoard(pass) {
   plateById = new Map(plates.map(p => [p.id, p]));
   fillInstrFilter();
   $("gate").hidden = true;
-  $("board").hidden = false;
-  $("q").hidden = false;
+  $("modes").classList.add("visible");
   $("logoutBtn").hidden = false;
-  setStatus(`${cards.length} artistes · ${plates.length} planches`);
-  renderBoard();
+  const pending = pendingCards().length;
+  setStatus(`${cards.length} artistes · ${pending} à valider · ${plates.length} planches`);
+  syncModeUi();
 }
 
 $("passForm").addEventListener("submit", async ev => {
@@ -560,6 +820,27 @@ $("logoutBtn").addEventListener("click", () => {
   location.reload();
 });
 
+$("modeCatalog").addEventListener("click", () => {
+  mode = "catalog";
+  syncModeUi();
+});
+$("modeReview").addEventListener("click", () => {
+  mode = "review";
+  bucket = "pending";
+  reviewIndex = 0;
+  syncModeUi();
+});
+$("bucketPending").addEventListener("click", () => {
+  bucket = "pending";
+  reviewIndex = 0;
+  renderReview();
+});
+$("bucketDone").addEventListener("click", () => {
+  bucket = "done";
+  reviewIndex = 0;
+  renderReview();
+});
+
 $("q").addEventListener("input", () => {
   filterQ = $("q").value || "";
   page = 1;
@@ -569,7 +850,7 @@ $("q").addEventListener("input", () => {
 $("grid").addEventListener("click", ev => {
   const btn = ev.target.closest("[data-change]");
   if (!btn) return;
-  openPicker(btn.dataset.change);
+  openPicker(btn.dataset.change, "catalog");
 });
 
 $("plateGrid").addEventListener("click", ev => {
