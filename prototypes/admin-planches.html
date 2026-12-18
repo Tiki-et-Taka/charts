@@ -416,6 +416,13 @@
 <script src="js/charts-api.js?v=2"></script>
 <script>
 const EXEC = { commune: "A", argent: "B", or: "A", platine: "B", diamant: "B" };
+const STYLE_OF_RARE = {
+  commune: "serigraphie",
+  argent: "serigraphie",
+  or: "contrejour",
+  platine: "contrejour",
+  diamant: "encre"
+};
 const INSTR_LABEL = {
   voix: "Voix", guitare: "Guitare", basse: "Basse", batterie: "Batterie",
   claviers: "Claviers", vents: "Vents", cordes: "Cordes", machines: "Machines"
@@ -621,7 +628,7 @@ function openPicker(cardId, context) {
   draftPlateId = card.plate_id;
   $("pickerTitle").textContent = card.artist;
   $("plateQ").value = "";
-  $("plateStyle").value = "";
+  $("plateStyle").value = STYLE_OF_RARE[foldRare(card.rarity)] || "";
   $("plateSil").value = "";
   $("plateInstr").value = "";
   $("veil").hidden = false;
